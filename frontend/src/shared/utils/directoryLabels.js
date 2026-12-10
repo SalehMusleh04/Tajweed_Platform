@@ -4,6 +4,8 @@ export const accountLabels = {
     inactive: 'غير نشط',
 }
 
+export const lessonStatusLabels = { pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض' }
+
 const dateFormat = new Intl.DateTimeFormat('ar-JO', {
     dateStyle: 'medium',
     timeZone: 'Asia/Amman',

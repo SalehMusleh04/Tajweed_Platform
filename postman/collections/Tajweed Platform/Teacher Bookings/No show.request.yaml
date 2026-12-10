@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/bookings/{{no_show_booking_id}}/no-show"
+method: PATCH
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns a teacher booking result', () => {
+          pm.response.to.have.status(200);
+          const result = pm.response.json();
+          pm.expect(result.data.no_show_party).to.equal('student');
+      });
+order: 6000

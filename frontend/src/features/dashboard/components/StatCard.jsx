@@ -33,9 +33,9 @@ function StatCard({
                 {value}
             </p>
 
-            <p className="text-xs font-medium opacity-80">
+            {description && <p className="text-xs font-medium opacity-80">
                 {description}
-            </p>
+            </p>}
 
         </article>
     )

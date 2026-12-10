@@ -139,14 +139,6 @@
     gap: 0.4rem;
 }
 
-.fieldError {
-    overflow-wrap: anywhere;
-    color: var(--color-danger);
-    font-size: 0.875rem;
-    line-height: 1.35;
-    font-weight: 500;
-}
-
 .control {
     position: relative;
     display: flex;

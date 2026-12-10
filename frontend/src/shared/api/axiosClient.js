@@ -10,7 +10,10 @@ const axiosClient = axios.create({
 axiosClient.interceptors.response.use(undefined, (error) => {
     const status = error.response?.status
     if ([401, 403, 419].includes(status) && !error.config?.skipSessionCheck) {
-        window.dispatchEvent(new CustomEvent('admin-session-invalid', { detail: status }))
+        const event = error.config?.url?.startsWith('/api/teacher/')
+            ? 'teacher-session-invalid'
+            : 'admin-session-invalid'
+        window.dispatchEvent(new CustomEvent(event, { detail: status }))
     }
     return Promise.reject(error)
 })

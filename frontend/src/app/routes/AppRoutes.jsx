@@ -11,6 +11,13 @@ import StudentDirectoryPage from '../../features/students/pages/StudentDirectory
 import DashboardPage from '../../features/dashboard/pages/DashboardPage'
 import AdminResourcePage from '../../features/admin-resources/AdminResourcePage'
 import { resourcePages } from '../../features/admin-resources/resourcePages'
+import TeacherSession from '../../features/teacher/components/TeacherSession'
+import TeacherOverviewPage from '../../features/teacher/pages/TeacherOverviewPage'
+import TeacherLessonsPage from '../../features/teacher/pages/TeacherLessonsPage'
+import TeacherAvailabilityPage from '../../features/teacher/pages/TeacherAvailabilityPage'
+import TeacherBookingsPage from '../../features/teacher/pages/TeacherBookingsPage'
+import TeacherLayout, { TeacherPagePlaceholder } from '../../layouts/teacher/TeacherLayout'
+import { teacherNavigation } from '../../layouts/teacher/teacherNavigation'
 
 function AppRoutes() {
     return (
@@ -25,6 +32,20 @@ function AppRoutes() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/register" element={<RegisterPage />} />
+
+            <Route element={<TeacherSession />}>
+                <Route path="/teacher" element={<TeacherLayout />}>
+                    <Route index element={<TeacherOverviewPage />} />
+                    <Route path="lessons" element={<TeacherLessonsPage />} />
+                    <Route path="availability" element={<TeacherAvailabilityPage />} />
+                    <Route path="bookings" element={<TeacherBookingsPage />} />
+                    {teacherNavigation.flatMap((group) => group.items).filter((item) => item.path && !['lessons', 'availability', 'bookings'].includes(item.path)).map((item) => (
+                        <Route key={item.path} path={item.path}
+                            element={<TeacherPagePlaceholder path={item.path} title={item.label} />} />
+                    ))}
+                    <Route path="*" element={<Navigate to="/teacher" replace />} />
+                </Route>
+            </Route>
 
             <Route element={<AdminSession />}>
                 <Route path="/admin" element={<AdminLayout />}>

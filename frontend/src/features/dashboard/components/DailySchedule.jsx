@@ -7,7 +7,7 @@ import {
     formatDate,
 } from '../utils/dashboardHelpers'
 
-function DailySchedule({ schedule, selectedDate }) {
+function DailySchedule({ schedule, selectedDate, bookingsPath = `/admin/bookings?date=${selectedDate}`, total = schedule.data?.length }) {
     const bookings = schedule.data
     return (
         <section className="mt-6 border-t border-white/15 pt-5">
@@ -19,7 +19,7 @@ function DailySchedule({ schedule, selectedDate }) {
                 </h3>
 
                 {bookings && <span className="rounded-full bg-sidebar-active px-3 py-1 text-xs">
-                    {bookings.length} حجوزات
+                    {total} حجوزات
                 </span>}
 
             </div>
@@ -70,9 +70,9 @@ function DailySchedule({ schedule, selectedDate }) {
                                 {booking.lesson}
                             </h4>
 
-                            <p className="mt-2 text-xs text-sidebar-text">
+                            {booking.teacher && <p className="mt-2 text-xs text-sidebar-text">
                                 المعلم: {booking.teacher}
-                            </p>
+                            </p>}
 
                             <p className="mt-1 text-xs text-sidebar-text">
                                 الطالب: {booking.student}
@@ -84,13 +84,13 @@ function DailySchedule({ schedule, selectedDate }) {
 
             </div>
 
-            <Link
-                to={`/admin/bookings?date=${selectedDate}`}
+            {bookingsPath && <Link
+                to={bookingsPath}
                 className="flex items-center justify-between rounded-control border border-white/15 px-3 py-3 text-sm hover:bg-sidebar-active"
             >
                 عرض جميع الحجوزات
                 <ChevronLeft size={17} />
-            </Link>
+            </Link>}
 
         </section>
     )

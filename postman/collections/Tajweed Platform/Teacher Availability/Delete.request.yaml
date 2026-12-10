@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/availability/{{availability_id}}"
+method: DELETE
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Applies the availability change', () => {
+          pm.response.to.have.status(204);
+          pm.expect(pm.response.text()).to.equal('');
+      });
+order: 4000

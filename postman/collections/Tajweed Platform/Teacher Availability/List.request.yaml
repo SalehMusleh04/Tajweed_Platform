@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/availability"
+method: GET
+headers:
+  Origin: http://localhost:5173
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the weekly timetable and its timezone', () => {
+          pm.response.to.have.status(200);
+          const response = pm.response.json();
+          pm.expect(response.data).to.be.an('array');
+          pm.expect(response.meta.timezone).to.be.a('string');
+      });
+order: 1000

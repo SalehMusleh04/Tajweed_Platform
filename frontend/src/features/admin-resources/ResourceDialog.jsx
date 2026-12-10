@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { useRef, useState } from 'react'
 
 import useRequest from '../../shared/api/useRequest'
+import ModalDialog from '../../shared/components/ModalDialog'
+import FormFeedback from '../../shared/components/FormFeedback'
 import styles from '../../shared/styles/AdminDirectory.module.css'
+import { readFormValues } from '../../shared/utils/formValues'
 import { getRefundEligibility, getResourceDetail, writeResource } from './resourceApi'
 import { readValue } from './resourcePages'
 
@@ -42,14 +44,12 @@ function InputField({ field, record, creating, invalid, disabled }) {
                 <input className={classes} {...props} type={type} defaultValue={value} maxLength={maxLength} step={step}
                     min={creating ? field.createMin ?? min : min} max={creating ? field.createMax ?? max : max} />
             )}
-            {invalid && <span className="text-xs text-danger">تحقّق من القيمة المدخلة.</span>}
         </label>
     )
 }
 
 function ResourceDialogContent({ resource, config, selection, onClose, onChanged }) {
     const creating = selection === 'create'
-    const dialog = useRef(null)
     const saving = useRef(false)
     const request = useRequest(getResourceDetail, creating ? null : resource + '|' + selection)
     const record = request.data
@@ -61,20 +61,14 @@ function ResourceDialogContent({ resource, config, selection, onClose, onChanged
     const [invalidFields, setInvalidFields] = useState({})
     const [eligibility, setEligibility] = useState(null)
 
-    useEffect(() => {
-        const element = dialog.current
-        element.showModal()
-        return () => element.close()
-    }, [])
-
     async function submit(event) {
         event.preventDefault()
         if (saving.current || !operation) return
 
-        const values = new FormData(event.currentTarget)
+        const values = readFormValues(event.currentTarget)
         const fields = operation.fields ?? []
         const payload = Object.fromEntries(fields.map(({ name, type }) => [
-            name, type === 'checkbox' ? values.has(name) : values.get(name)?.trim(),
+            name, type === 'checkbox' ? Object.hasOwn(values, name) : values[name],
         ]))
         const missing = fields.find(({ name, required }) => required && !payload[name])
         if (missing) {
@@ -136,76 +130,63 @@ function ResourceDialogContent({ resource, config, selection, onClose, onChanged
     const heading = creating ? operation.label : record ? readValue(record, config.columns[0][1]) : null
 
     return (
-        <dialog ref={dialog} dir="rtl" className={styles.dialog} aria-labelledby="resource-dialog-title"
-            onCancel={(event) => {
-                event.preventDefault()
-                if (!saving.current) onClose()
-            }}
-            onClick={(event) => {
-                if (event.target === event.currentTarget && !saving.current) onClose()
-            }}>
-            <section className={styles.dialogContent}>
-                <header className="flex items-start justify-between gap-4 border-b border-line pb-4">
-                    <h2 id="resource-dialog-title" className="wrap-anywhere text-2xl font-extrabold text-forest">{heading || 'التفاصيل'}</h2>
-                    <button type="button" className={styles.iconButton} aria-label="إغلاق التفاصيل" disabled={busy}
-                        onClick={onClose}><X size={20} aria-hidden="true" /></button>
-                </header>
+        <ModalDialog title={heading || 'التفاصيل'} closeLabel="إغلاق التفاصيل" busy={busy} onClose={onClose}>
 
-                {!creating && request.loading && <p role="status">جارٍ تحميل التفاصيل…</p>}
-                {!creating && request.error && <p role="alert" className="text-danger">
-                    تعذّر تحميل التفاصيل. <button type="button" className="underline" onClick={request.refetch}>إعادة المحاولة</button>
+            {!creating && request.loading && <p role="status">جارٍ تحميل التفاصيل…</p>}
+            {!creating && request.error && <p role="alert" className="text-danger">
+                تعذّر تحميل التفاصيل. <button type="button" className="underline" onClick={request.refetch}>إعادة المحاولة</button>
+            </p>}
+            {record && !operation?.editor && (
+                <>
+                    <dl className={styles.detailsGrid}>
+                        {config.columns.slice(1).map(([label, key]) => (
+                            <div key={label}><dt>{label}</dt><dd className="wrap-anywhere">{readValue(record, key) ?? '—'}</dd></div>
+                        ))}
+                    </dl>
+                    {config.details.map(([label, key]) => {
+                        const value = readValue(record, key)
+                        return value == null || value === '' ? null : (
+                            <section className={styles.detailsText} key={label}><h3>{label}</h3><p dir="auto">{value}</p></section>
+                        )
+                    })}
+                    {record.warning && <p role="status" className="text-warning">{record.warning}</p>}
+                </>
+            )}
+
+            {!operation && (commands.length > 0 || (config.check && record)) && (
+                <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+                    {commands.map((action) => <button type="button" key={action.label}
+                        className={action.danger ? styles.secondary : styles.primary} onClick={() => choose(action)}>
+                        {action.label}
+                    </button>)}
+                    {config.check && record && <button type="button" className={styles.secondary} disabled={busy}
+                        onClick={checkPayment}>{busy ? 'جارٍ الفحص…' : 'فحص أهلية الاسترداد'}</button>}
+                </div>
+            )}
+
+            {eligibility && <p role="status" className="rounded-control bg-ivory p-3 text-sm">
+                {eligibility.eligible ? 'الدفعة مؤهلة للاسترداد حسب قواعد المنصة.'
+                    : refundReasons[eligibility.reason] ?? 'الدفعة غير مؤهلة للاسترداد.'}
+            </p>}
+
+            {operation && <form key={operation.label} onSubmit={submit} className="grid gap-4">
+                {!operation.fields?.length && <p>
+                    {operation.method === 'delete' ? 'هل تريد حذف هذا السجل؟' : 'هل تريد ' + operation.label + '؟'}
                 </p>}
-                {record && !operation?.editor && (
-                    <>
-                        <dl className={styles.detailsGrid}>
-                            {config.columns.slice(1).map(([label, key]) => (
-                                <div key={label}><dt>{label}</dt><dd className="wrap-anywhere">{readValue(record, key) ?? '—'}</dd></div>
-                            ))}
-                        </dl>
-                        {config.details.map(([label, key]) => {
-                            const value = readValue(record, key)
-                            return value == null || value === '' ? null : (
-                                <section className={styles.detailsText} key={label}><h3>{label}</h3><p dir="auto">{value}</p></section>
-                            )
-                        })}
-                        {record.warning && <p role="status" className="text-warning">{record.warning}</p>}
-                    </>
-                )}
-
-                {!operation && (commands.length > 0 || (config.check && record)) && (
-                    <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-                        {commands.map((action) => <button type="button" key={action.label}
-                            className={action.danger ? styles.secondary : styles.primary} onClick={() => choose(action)}>
-                            {action.label}
-                        </button>)}
-                        {config.check && record && <button type="button" className={styles.secondary} disabled={busy}
-                            onClick={checkPayment}>{busy ? 'جارٍ الفحص…' : 'فحص أهلية الاسترداد'}</button>}
-                    </div>
-                )}
-
-                {eligibility && <p role="status" className="rounded-control bg-ivory p-3 text-sm">
-                    {eligibility.eligible ? 'الدفعة مؤهلة للاسترداد حسب قواعد المنصة.'
-                        : refundReasons[eligibility.reason] ?? 'الدفعة غير مؤهلة للاسترداد.'}
-                </p>}
-
-                {operation && <form key={operation.label} onSubmit={submit} className="grid gap-4">
-                    {!operation.fields?.length && <p>
-                        {operation.method === 'delete' ? 'هل تريد حذف هذا السجل؟' : 'هل تريد ' + operation.label + '؟'}
-                    </p>}
-                    {operation.fields?.map((field) => <InputField key={field.name} field={field}
-                        record={operation.editor ? record : null} creating={creating}
-                        invalid={Boolean(invalidFields[field.name])} disabled={busy} />)}
-                    <div className="flex flex-wrap gap-2">
-                        <button type="submit" className={operation.danger ? styles.danger : styles.primary} disabled={busy}>
-                            {busy ? 'جارٍ الحفظ…' : operation.editor ? 'حفظ' : 'تأكيد ' + operation.label}
-                        </button>
-                        <button type="button" className={styles.secondary} disabled={busy}
-                            onClick={creating ? onClose : () => choose(null)}>إلغاء</button>
-                    </div>
-                </form>}
-                {error && <p role="alert" className="text-sm font-bold text-danger">{error}</p>}
-            </section>
-        </dialog>
+                {operation.fields?.map((field) => <InputField key={field.name} field={field}
+                    record={operation.editor ? record : null} creating={creating}
+                    invalid={Boolean(invalidFields[field.name])} disabled={busy} />)}
+                <div className="flex flex-wrap gap-2">
+                    <button type="submit" className={operation.danger ? styles.danger : styles.primary} disabled={busy}>
+                        {busy ? 'جارٍ الحفظ…' : operation.editor ? 'حفظ' : 'تأكيد ' + operation.label}
+                    </button>
+                    <button type="button" className={styles.secondary} disabled={busy}
+                        onClick={creating ? onClose : () => choose(null)}>إلغاء</button>
+                </div>
+            </form>}
+            <FormFeedback message={error} details={operation?.fields?.filter(({ name }) => invalidFields[name])
+                .map(({ label }) => `تحقّق من حقل «${label}».`)} />
+        </ModalDialog>
     )
 }
 

@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/me"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns authorized teacher data', () => {
+          pm.response.to.have.status(200);
+          const { data } = pm.response.json();
+          pm.expect(data.role).to.equal('teacher');
+          pm.expect(data.id).to.be.a('number');
+      });
+order: 1000

@@ -8,7 +8,7 @@ import { dateKey } from '../utils/dashboardHelpers'
 import DailySchedule from './DailySchedule'
 import SectionStatus from './SectionStatus'
 
-function BookingCalendar({ selectedDate, setSelectedDate, calendar, schedule }) {
+function BookingCalendar({ selectedDate, setSelectedDate, calendar, schedule, scheduleContent }) {
     const month = new Date(`${selectedDate}T12:00:00`)
 
     const year = month.getFullYear()
@@ -131,10 +131,10 @@ function BookingCalendar({ selectedDate, setSelectedDate, calendar, schedule }) 
 
             </div>
 
-            <DailySchedule
+            {scheduleContent ?? <DailySchedule
                 schedule={schedule}
                 selectedDate={selectedDate}
-            />
+            />}
 
         </aside>
     )

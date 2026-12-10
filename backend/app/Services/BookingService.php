@@ -105,6 +105,31 @@ class BookingService
         );
     }
 
+    public function markFinished(Booking $booking): Booking
+    {
+        return $this->withLockedBooking($booking, function (Booking $booking) {
+            abort_unless($booking->status === 'confirmed' && $booking->ends_at->lte(now()), 409, 'Booking cannot be marked finished.');
+
+            $booking->status = 'awaiting_approval';
+            $booking->teacher_confirmed_at = now();
+            $booking->save();
+
+            return $booking;
+        });
+    }
+
+    public function updateMeetingUrl(Booking $booking, string $url): Booking
+    {
+        return $this->withLockedBooking($booking, function (Booking $booking) use ($url) {
+            abort_unless($booking->status === 'confirmed' && $booking->ends_at->gt(now()), 409, 'Meeting link cannot be edited.');
+
+            $booking->meeting_url = $url;
+            $booking->save();
+
+            return $booking;
+        });
+    }
+
     public function noShow(
         Booking $booking,
         string $party

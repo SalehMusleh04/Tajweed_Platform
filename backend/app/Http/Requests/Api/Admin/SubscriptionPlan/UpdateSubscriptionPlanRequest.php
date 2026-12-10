@@ -26,7 +26,7 @@ class UpdateSubscriptionPlanRequest extends FormRequest
              'name' => 'sometimes|required|string|max:100',
             'description' => 'sometimes|nullable|string',
             'price_jod' => 'sometimes|required|numeric|min:0.001|max:9999999.999|decimal:0,3',
-            'credits' => 'sometimes|required|numeric|min:0.01|max:99999999.99|decimal:0,2',
+            'credits' => 'sometimes|required|numeric|min:1|max:10000|decimal:0,2',
             'duration_months' => 'sometimes|required|integer|in:1,3,6,12',
             'is_active' => 'sometimes|boolean',
         ];

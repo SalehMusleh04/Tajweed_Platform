@@ -320,27 +320,49 @@
 
 .dialog {
     position: fixed;
-    inset-block: 0;
-    inset-inline: auto 0;
-    width: min(100%, 34rem);
+    inset: 0;
+    width: min(calc(100% - 2rem), 42rem);
     max-width: none;
-    height: 100dvh;
-    max-height: none;
-    margin: 0;
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
     overflow: auto;
     overscroll-behavior: contain;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
     background: var(--color-surface);
     color: var(--color-heading);
+    box-shadow: 0 18px 56px color-mix(in srgb, var(--color-heading) 22%, transparent);
+}
+
+.compactDialog {
+    max-width: 30rem;
 }
 
 .dialog::backdrop {
     background: color-mix(in srgb, var(--color-heading) 38%, transparent);
 }
 
+.dialogHeader {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: clamp(1rem, 4vw, 1.75rem);
+    border-block-end: 1px solid var(--color-line);
+    background: var(--color-surface);
+}
+
+.dialogHeader button {
+    flex-shrink: 0;
+}
+
 .dialogContent {
     display: grid;
     align-content: start;
-    min-block-size: 100%;
     gap: 1.25rem;
     padding: clamp(1rem, 4vw, 1.75rem);
 }
@@ -372,6 +394,7 @@
 }
 
 .detailsText p {
+    text-align: right;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
     font-size: 0.9rem;

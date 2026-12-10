@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/bookings/{{confirmed_booking_id}}/meeting"
+method: PATCH
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+body:
+  type: json
+  content: |
+    {"meeting_url":"https://example.test/lesson"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns a teacher booking result', () => {
+          pm.response.to.have.status(200);
+          const result = pm.response.json();
+          pm.expect(result.data.meeting_url).to.equal('https://example.test/lesson');
+      });
+order: 3000

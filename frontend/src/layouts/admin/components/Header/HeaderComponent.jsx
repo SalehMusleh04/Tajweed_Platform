@@ -12,7 +12,7 @@ import {
     LogOut,
 } from 'lucide-react'
 
-import { navigationGroups } from '../Sidebar/sidebarNav'
+import { navigationGroups as adminNavigation } from '../Sidebar/sidebarNav'
 import styles from './Header.module.css'
 
 function HeaderComponent({
@@ -21,6 +21,14 @@ function HeaderComponent({
     onOpenMobile,
     onLogout,
     admin,
+    account = admin,
+    navigationGroups = adminNavigation,
+    basePath = '/admin',
+    dashboardTitle = 'لوحة الإدارة',
+    accountTitle = 'حساب الإدارة',
+    roleTitle = 'مدير النظام',
+    showSearch = true,
+    profilePath,
 }) {
     const { pathname } = useLocation()
 
@@ -30,14 +38,14 @@ function HeaderComponent({
 
     const currentPage = navigationItems.find((item) => {
         const path = item.path
-            ? `/admin/${item.path}`
-            : '/admin'
+            ? `${basePath}/${item.path}`
+            : basePath
 
         return pathname === path ||
             (item.path && pathname.startsWith(`${path}/`))
     })
 
-    const pageTitle = currentPage?.label || 'لوحة الإدارة'
+    const pageTitle = currentPage?.label || dashboardTitle
 
     return (
         <header className={styles.header}>
@@ -75,7 +83,7 @@ function HeaderComponent({
                     aria-label="مسار الصفحة"
                 >
                     <Link
-                        to="/admin"
+                        to={basePath}
                         className={styles.homeLink}
                     >
                         الرئيسية
@@ -96,7 +104,7 @@ function HeaderComponent({
 
             </div>
 
-            <div className={styles.searchContainer}>
+            {showSearch && <div className={styles.searchContainer}>
 
                 <Search size={18} strokeWidth={1.8} />
 
@@ -108,7 +116,7 @@ function HeaderComponent({
                     disabled
                 />
 
-            </div>
+            </div>}
 
             <div className={styles.endSection}>
 
@@ -132,9 +140,9 @@ function HeaderComponent({
                     >
 
                         <div className={styles.avatar}>
-                            {admin?.profile_image ? (
+                            {account?.profile_image ? (
                                 <img
-                                    src={admin.profile_image}
+                                    src={account.profile_image}
                                     alt=""
                                 />
                             ) : (
@@ -145,13 +153,13 @@ function HeaderComponent({
                         <div className={styles.profileInfo}>
 
                             <span className={styles.adminName}>
-                                {admin
-                                    ? `${admin.first_name} ${admin.last_name}`
-                                    : 'حساب الإدارة'}
+                                {account
+                                    ? `${account.first_name} ${account.last_name}`
+                                    : accountTitle}
                             </span>
 
                             <span className={styles.adminRole}>
-                                مدير النظام
+                                {roleTitle}
                             </span>
 
                         </div>
@@ -166,11 +174,19 @@ function HeaderComponent({
                     <div className={styles.dropdown}>
 
                         <div className={styles.dropdownHeader}>
-                            <span>حساب الإدارة</span>
+                            <span>{accountTitle}</span>
                             <small>
-                                {admin?.email || 'مدير النظام'}
+                                {account?.email || roleTitle}
                             </small>
                         </div>
+
+                        {profilePath && (
+                            <Link to={profilePath} className={styles.logoutButton}
+                                onClick={(event) => { event.currentTarget.closest('details').open = false }}>
+                                <UserRound size={18} />
+                                <span>الملف الشخصي</span>
+                            </Link>
+                        )}
 
                         <button
                             type="button"

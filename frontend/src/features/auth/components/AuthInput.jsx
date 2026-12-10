@@ -30,7 +30,7 @@ export default function AuthInput({
                 {trailing}
             </div>
             {error && (
-                <p id={errorId} className={styles.fieldError} aria-live={inputProps.name === 'date_of_birth' ? 'polite' : undefined}>
+                <p id={errorId} className="sr-only">
                     {error}
                 </p>
             )}

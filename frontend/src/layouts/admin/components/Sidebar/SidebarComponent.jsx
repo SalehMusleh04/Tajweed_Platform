@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { BookOpen, LogOut, X } from 'lucide-react'
 
-import { navigationGroups } from './sidebarNav'
+import { navigationGroups as adminNavigation } from './sidebarNav'
 import styles from './Sidebar.module.css'
 
 function Sidebar({
@@ -10,6 +10,9 @@ function Sidebar({
     onNavigate,
     onClose,
     onLogout,
+    navigationGroups = adminNavigation,
+    basePath = '/admin',
+    title = 'لوحة الإدارة',
 }) {
     return (
         <aside
@@ -44,7 +47,7 @@ function Sidebar({
 
                 {!collapsed && (
                     <p className={styles.brandSubtitle}>
-                        لوحة الإدارة
+                        {title}
                     </p>
                 )}
 
@@ -70,8 +73,8 @@ function Sidebar({
                                 const Icon = item.icon
 
                                 const link = item.path
-                                    ? `/admin/${item.path}`
-                                    : '/admin'
+                                    ? `${basePath}/${item.path}`
+                                    : basePath
 
                                 return (
                                     <NavLink

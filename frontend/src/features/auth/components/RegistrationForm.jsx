@@ -3,6 +3,8 @@ import { LoaderCircle } from 'lucide-react'
 
 import AuthInput from './AuthInput'
 import PasswordInput from './PasswordInput'
+import FormFeedback from '../../../shared/components/FormFeedback'
+import { readFormValues } from '../../../shared/utils/formValues'
 
 const genders = [
     { value: 'male', label: 'ذكر' },
@@ -16,6 +18,16 @@ const roles = [
 ]
 
 const guardianMessage = 'لازم يسجّل ولي أمر.'
+const requiredFields = {
+    role: 'اختر نوع الحساب.',
+    first_name: 'أدخل الاسم الأول.',
+    last_name: 'أدخل اسم العائلة.',
+    date_of_birth: 'أدخل تاريخ الميلاد.',
+    gender: 'اختر الجنس.',
+    email: 'أدخل البريد الإلكتروني.',
+    password: 'أدخل كلمة المرور.',
+    password_confirmation: 'أكّد كلمة المرور.',
+}
 
 // This is a UI shortcut. Laravel rechecks the age before creating any account.
 function needsGuardian(birthday) {
@@ -42,7 +54,7 @@ export default function RegistrationForm({ save, onSuccess, initialRole, child =
         if (submitting.current) return
 
         const form = event.currentTarget
-        const data = Object.fromEntries(new FormData(form))
+        const data = readFormValues(form)
         const needsParent = !child && data.role === 'student' && needsGuardian(data.date_of_birth)
         setGuardianRequired(needsParent)
         if (needsParent) {
@@ -128,7 +140,11 @@ export default function RegistrationForm({ save, onSuccess, initialRole, child =
                 placeholder="8 أحرف على الأقل" maxLength={72} />
             <PasswordInput {...field('password_confirmation')} label="تأكيد كلمة المرور"
                 autoComplete="new-password" maxLength={72} />
-            {error && <p role="alert" className="text-sm font-bold text-danger">{error}</p>}
+            <FormFeedback message={error} details={[
+                ...(guardianRequired ? [guardianMessage] : []),
+                ...Object.entries(errors).map(([name, messages]) =>
+                    messages?.[0] === 'هذا الحقل مطلوب.' ? requiredFields[name] : messages?.[0]),
+            ]} />
             <button type="submit" disabled={busy}
                 className="flex min-h-13 items-center justify-center gap-2 rounded-control bg-forest px-4 py-3 font-bold text-white hover:bg-sidebar-active disabled:opacity-70">
                 {busy && <LoaderCircle size={18} className="motion-safe:animate-spin" aria-hidden="true" />}

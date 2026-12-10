@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 
 import useRequest from '../../../shared/api/useRequest'
+import FormFeedback from '../../../shared/components/FormFeedback'
+import { readFormValues } from '../../../shared/utils/formValues'
 import { createChild, getChildren, getPublicAccount, logoutPublic, submitQualifications } from '../api/authApi'
 import AuthLayout from '../components/AuthLayout'
 import RegistrationForm from '../components/RegistrationForm'
@@ -54,7 +56,7 @@ function TeacherQualifications({ info, refresh }) {
     async function submit(event) {
         event.preventDefault()
         if (submitting.current) return
-        const qualifications = new FormData(event.currentTarget).get('qualifications').trim()
+        const { qualifications } = readFormValues(event.currentTarget)
         if (!qualifications) {
             setError('أدخل مؤهلاتك قبل إرسال الطلب.')
             return
@@ -88,9 +90,10 @@ function TeacherQualifications({ info, refresh }) {
                 المؤهلات والخبرة في تعليم التجويد
                 <textarea name="qualifications" required maxLength={5000} rows={5} disabled={busy}
                     defaultValue={info.qualifications ?? ''}
+                    aria-invalid={error ? true : undefined} onChange={() => setError('')}
                     className="rounded-control border border-line bg-surface p-3 font-normal" />
             </label>
-            {error && <p role="alert" className="text-danger">{error}</p>}
+            <FormFeedback message={error} />
             <button type="submit" disabled={busy} className={primary}>
                 {busy ? 'جارٍ الإرسال…' : 'إرسال المؤهلات للمراجعة'}
             </button>
@@ -138,6 +141,9 @@ export default function AccountPage() {
             </p>}
             {user?.role === 'parent' && <ParentAccounts />}
             {user?.role === 'teacher' && <TeacherQualifications info={user} refresh={session.refetch} />}
+            {user?.role === 'teacher' && location.state?.returnToTeacherLessons && (
+                <Link to="/teacher/lessons" className={`${action} mt-6 block`}>العودة إلى دروسي</Link>
+            )}
             {user?.role === 'student' && (
                 <p role="status" className="rounded-control border border-line bg-surface p-4">
                     {user.parent_id ? 'حسابك مرتبط بولي أمرك، وهو المسؤول عن الحجوزات والدفع.' : 'تم تفعيل حساب الطالب.'}

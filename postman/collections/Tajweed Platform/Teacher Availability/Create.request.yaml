@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/availability"
+method: POST
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+body:
+  type: json
+  content: |
+    {"day_of_week":1,"start_time":"10:00","end_time":"11:00"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Applies the availability change', () => {
+          pm.response.to.have.status(201);
+          pm.expect(pm.response.json().data.is_available).to.equal(true);
+      });
+order: 2000

@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/dashboard/financial?months=3"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns authorized teacher data', () => {
+          pm.response.to.have.status(200);
+          const { data } = pm.response.json();
+          pm.expect(data.currency).to.equal('JOD');
+          pm.expect(data.months).to.have.lengthOf(3);
+          data.months.forEach((row) => pm.expect(row).to.have.all.keys('month', 'teacher_earnings'));
+      });
+order: 3000

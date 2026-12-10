@@ -6,14 +6,6 @@ use App\Models\Payment;
 
 class PaymentService
 {
-    /**
-     * Create a new class instance.
-     */
-    public function __construct()
-    {
-        //
-    }
-
     public function refundEligibility(Payment $payment): array
     {
         if ($payment->status !== 'succeeded') {

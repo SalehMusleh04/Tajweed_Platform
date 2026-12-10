@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/lessons/{{rejected_lesson_id}}/resubmit"
+method: POST
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the teacher lesson contract', () => {
+          pm.response.to.have.status(200);
+          const result = pm.response.json();
+          pm.expect(result.data.status).to.equal('pending');
+      });
+order: 7000

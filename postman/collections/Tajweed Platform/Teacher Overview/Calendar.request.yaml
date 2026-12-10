@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/dashboard/calendar?month=2026-12"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns authorized teacher data', () => {
+          pm.response.to.have.status(200);
+          const { data } = pm.response.json();
+          pm.expect(data.month).to.equal('2026-12');
+          pm.expect(data.counts).to.be.an('object');
+      });
+order: 4000

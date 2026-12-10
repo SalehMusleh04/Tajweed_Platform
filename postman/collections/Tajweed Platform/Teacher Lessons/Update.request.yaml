@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/lessons/{{teacher_lesson_id}}"
+method: PATCH
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+body:
+  type: json
+  content: |
+    {"title":"عنوان محدّث","duration_minutes":45,"price_credits":"3.00"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the teacher lesson contract', () => {
+          pm.response.to.have.status(200);
+          const result = pm.response.json();
+          pm.expect(result.data.duration_minutes).to.equal(45);
+      });
+order: 5000

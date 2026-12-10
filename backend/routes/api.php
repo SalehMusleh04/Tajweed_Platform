@@ -15,6 +15,11 @@ use App\Http\Controllers\Api\Admin\TopicController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\Auth\AdminAuthController;
 use App\Http\Controllers\Api\Auth\PublicAccountController;
+use App\Http\Controllers\Api\Teacher\AvailabilityController;
+use App\Http\Controllers\Api\Teacher\BookingController as TeacherBookingController;
+use App\Http\Controllers\Api\Teacher\DashboardController as TeacherDashboardController;
+use App\Http\Controllers\Api\Teacher\LessonController as TeacherLessonController;
+use App\Http\Middleware\EnsureTeacher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +37,30 @@ Route::prefix('account')->group(function () {
         Route::post('children', [PublicAccountController::class, 'storeChild'])->middleware('throttle:5,1,account-children');
         Route::post('qualifications', [PublicAccountController::class, 'submitQualifications'])->middleware('throttle:5,1,account-qualifications');
     });
+});
+
+Route::prefix('teacher')->middleware(['auth:web', 'account_active', EnsureTeacher::class])->group(function () {
+    Route::get('me', [TeacherDashboardController::class, 'me']);
+    Route::get('dashboard', [TeacherDashboardController::class, 'index']);
+    Route::get('dashboard/financial', [TeacherDashboardController::class, 'financial']);
+    Route::get('dashboard/calendar', [TeacherDashboardController::class, 'calendar']);
+    Route::get('topics', [TeacherLessonController::class, 'topics']);
+    Route::get('lessons', [TeacherLessonController::class, 'index']);
+    Route::post('lessons', [TeacherLessonController::class, 'store']);
+    Route::get('lessons/{lesson}', [TeacherLessonController::class, 'show'])->whereNumber('lesson');
+    Route::patch('lessons/{lesson}', [TeacherLessonController::class, 'update'])->whereNumber('lesson');
+    Route::patch('lessons/{lesson}/activation', [TeacherLessonController::class, 'activation'])->whereNumber('lesson');
+    Route::post('lessons/{lesson}/resubmit', [TeacherLessonController::class, 'resubmit'])->whereNumber('lesson');
+    Route::get('availability', [AvailabilityController::class, 'index']);
+    Route::post('availability', [AvailabilityController::class, 'store']);
+    Route::patch('availability/{period}', [AvailabilityController::class, 'update'])->whereNumber('period');
+    Route::delete('availability/{period}', [AvailabilityController::class, 'destroy'])->whereNumber('period');
+    Route::get('bookings', [TeacherBookingController::class, 'index']);
+    Route::get('bookings/{booking}', [TeacherBookingController::class, 'show'])->whereNumber('booking');
+    Route::patch('bookings/{booking}/meeting', [TeacherBookingController::class, 'meeting'])->whereNumber('booking');
+    Route::patch('bookings/{booking}/cancel', [TeacherBookingController::class, 'cancel'])->whereNumber('booking');
+    Route::patch('bookings/{booking}/finish', [TeacherBookingController::class, 'finish'])->whereNumber('booking');
+    Route::patch('bookings/{booking}/no-show', [TeacherBookingController::class, 'noShow'])->whereNumber('booking');
 });
 
 Route::prefix('admin')->group(function () {

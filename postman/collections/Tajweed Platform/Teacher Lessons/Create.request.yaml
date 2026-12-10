@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/lessons"
+method: POST
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+body:
+  type: json
+  content: |
+    {"topic_id":"{{teacher_topic_id}}","title":"درس تجريبي","description":"وصف الدرس التجريبي","duration_minutes":30,"price_credits":"2.50"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the teacher lesson contract', () => {
+          pm.response.to.have.status(201);
+          const result = pm.response.json();
+          pm.expect(result.data.status).to.equal('pending');
+      });
+order: 4000

@@ -8,8 +8,8 @@ async function registerAndSignIn(data) {
     await register(data)
 
     try {
-        await login({ email: data.email.trim(), password: data.password })
-        return '/account'
+        const account = await login({ email: data.email, password: data.password })
+        return account.role === 'teacher' ? '/teacher' : '/account'
     } catch {
         return '/login'
     }

@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/availability/{{availability_id}}"
+method: PATCH
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+body:
+  type: json
+  content: |
+    {"is_available":false}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Applies the availability change', () => {
+          pm.response.to.have.status(200);
+          pm.expect(pm.response.json().data.is_available).to.equal(false);
+      });
+order: 3000

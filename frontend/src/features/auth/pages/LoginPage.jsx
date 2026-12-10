@@ -7,6 +7,8 @@ import { getPublicAccount, login } from '../api/authApi'
 import AuthInput from '../components/AuthInput'
 import AuthLayout from '../components/AuthLayout'
 import PasswordInput from '../components/PasswordInput'
+import FormFeedback from '../../../shared/components/FormFeedback'
+import { readFormValues } from '../../../shared/utils/formValues'
 
 const messages = {
     401: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
@@ -29,7 +31,14 @@ export default function LoginPage() {
     const adminDestination = typeof from === 'string' && /^\/admin(?:\/|\?|$)/.test(from)
         && !/^\/admin\/login(?:\/|\?|$)/.test(from) ? from : '/admin'
 
-    const destinationFor = (account) => account.role === 'admin' ? adminDestination : '/account'
+    const teacherDestination = typeof from === 'string' && /^\/teacher(?:\/|\?|$)/.test(from)
+        ? from : '/teacher'
+
+    const destinationFor = (account) => {
+        if (account.role === 'admin') return adminDestination
+        if (account.role === 'teacher') return teacherDestination
+        return '/account'
+    }
 
     if (session.data?.id) return <Navigate to={destinationFor(session.data)} replace />
 
@@ -42,12 +51,11 @@ export default function LoginPage() {
         event.preventDefault()
         if (submitting.current || session.loading) return
         const form = event.currentTarget
-        const credentials = Object.fromEntries(new FormData(form))
+        const credentials = readFormValues(form)
         const errors = {}
-        credentials.email = credentials.email.trim()
         if (!credentials.email) errors.email = 'أدخل البريد الإلكتروني.'
         else if (form.elements.email.validity.typeMismatch) errors.email = 'أدخل بريدًا إلكترونيًا صحيحًا.'
-        if (!credentials.password) errors.password = 'أدخل كلمة المرور.'
+        if (!credentials.password.trim()) errors.password = 'أدخل كلمة المرور.'
 
         setError('')
         setFieldErrors(errors)
@@ -96,11 +104,7 @@ export default function LoginPage() {
                     placeholder="أدخل كلمة المرور" required disabled={busy}
                     error={fieldErrors.password} onChange={clearFieldError} />
 
-                {(error || redirectMessage) && (
-                    <p role="alert" className="rounded-control border border-line bg-surface px-4 py-3 text-sm text-danger">
-                        {error || redirectMessage}
-                    </p>
-                )}
+                <FormFeedback message={error || redirectMessage} details={Object.values(fieldErrors)} />
                 <button type="submit" disabled={pending}
                     className="flex min-h-13 items-center justify-center gap-2 rounded-control bg-forest px-4 py-3 font-bold text-white hover:bg-sidebar-active disabled:opacity-70"
                 >

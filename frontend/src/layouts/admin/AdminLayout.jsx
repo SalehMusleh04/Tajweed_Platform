@@ -4,8 +4,9 @@ import { Outlet, useOutletContext } from 'react-router-dom'
 import Sidebar from './components/Sidebar/SidebarComponent'
 import HeaderComponent from './components/Header/HeaderComponent'
 
-function AdminLayout() {
-    const { admin, signOut, logoutError, loggingOut } = useOutletContext()
+function AdminLayout({ sidebarProps, headerProps } = {}) {
+    const session = useOutletContext()
+    const { admin, signOut, logoutError, loggingOut } = session
     const [collapsed, setCollapsed] = useState(false)
 
     const mobileDialog = useRef(null)
@@ -45,6 +46,7 @@ function AdminLayout() {
             <div className="sticky top-0 hidden shrink-0 self-start lg:block">
 
                 <Sidebar
+                    {...sidebarProps}
                     collapsed={collapsed}
                     onLogout={handleLogout}
                 />
@@ -63,6 +65,7 @@ function AdminLayout() {
             >
 
                 <Sidebar
+                    {...sidebarProps}
                     onClose={closeMobileSidebar}
                     onNavigate={closeMobileSidebar}
                     onLogout={handleLogout}
@@ -73,6 +76,7 @@ function AdminLayout() {
             <div className="min-w-0 flex-1">
 
                 <HeaderComponent
+                    {...headerProps}
                     collapsed={collapsed}
                     admin={admin}
                     onToggle={() => setCollapsed((prev) => !prev)}
@@ -82,7 +86,7 @@ function AdminLayout() {
 
                 <main className="p-4 md:p-6">
                     {logoutError && <p role="alert" className="mb-4">تعذّر تسجيل الخروج. حاول مرة أخرى.</p>}
-                    <Outlet />
+                    <Outlet context={session} />
                 </main>
 
             </div>
