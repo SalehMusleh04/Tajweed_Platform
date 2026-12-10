@@ -1,0 +1,238 @@
+.layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+    min-block-size: 100dvh;
+    background: var(--color-ivory);
+}
+
+.toast {
+    position: fixed;
+    z-index: 20;
+    inset-block-start: 1rem;
+    inset-inline-start: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    inline-size: min(22rem, calc(100% - 2rem));
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-line);
+    border-inline-start: 3px solid var(--color-forest);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--color-heading) 12%, transparent);
+}
+
+.content {
+    display: grid;
+    align-items: center;
+    padding: clamp(1.5rem, 5vw, 5rem);
+}
+
+.inner {
+    inline-size: min(100%, 27rem);
+    margin-inline: auto;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-block-end: 2.5rem;
+    color: var(--color-forest);
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.mark {
+    display: grid;
+    inline-size: 3rem;
+    block-size: 3rem;
+    place-items: center;
+    border-radius: var(--radius-control);
+    background: var(--color-forest);
+    color: var(--color-sand);
+}
+
+.heading {
+    margin-block-end: 1.75rem;
+}
+
+.heading h1 {
+    color: var(--color-forest);
+    font-size: clamp(2.25rem, 4vw, 3.5rem);
+    line-height: 1.15;
+    font-weight: 800;
+}
+
+.heading p {
+    margin-block-start: 0.65rem;
+    color: var(--color-muted);
+    line-height: 1.65;
+}
+
+.panel {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: end;
+    overflow: hidden;
+    padding: clamp(2rem, 5vw, 5rem);
+    background: var(--color-forest);
+    color: var(--color-surface);
+}
+
+.panelCopy {
+    z-index: 1;
+}
+
+.panelCopy svg {
+    margin-block-end: 1rem;
+    color: var(--color-sand);
+}
+
+.panelCopy p {
+    font-size: clamp(1.5rem, 3vw, 2.75rem);
+    line-height: 1.25;
+    font-weight: 800;
+}
+
+.panelCopy span {
+    display: block;
+    margin-block-start: 0.4rem;
+    color: var(--color-sand);
+}
+
+.motif {
+    position: absolute;
+    inset-block-start: 37%;
+    inset-inline-start: 50%;
+    inline-size: min(67%, 21rem);
+    aspect-ratio: 1;
+    translate: 50% -50%;
+    color: var(--color-sand);
+    opacity: 0.28;
+    pointer-events: none;
+}
+
+.motif::before,
+.motif::after,
+.motif span {
+    position: absolute;
+    content: '';
+    inset: 10%;
+    border: 1px solid currentColor;
+}
+
+.motif::after,
+.motif span:nth-child(2) {
+    rotate: 45deg;
+}
+
+.motif span {
+    inset: 22%;
+}
+
+.field {
+    display: grid;
+    align-content: start;
+    min-inline-size: 0;
+    gap: 0.4rem;
+}
+
+.fieldError {
+    overflow-wrap: anywhere;
+    color: var(--color-danger);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    font-weight: 500;
+}
+
+.control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+    min-block-size: 3.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    transition: border-color 150ms ease;
+}
+
+.control:focus-within {
+    border-color: var(--color-forest);
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+}
+
+.control[data-invalid='true'] {
+    border-color: var(--color-danger);
+}
+
+.control > svg {
+    flex: none;
+    margin-inline-start: 0.875rem;
+    color: var(--color-muted);
+}
+
+.control input,
+.control select {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 3.125rem;
+    padding-inline: 0.875rem;
+    outline: none;
+}
+
+.control input::placeholder {
+    color: var(--color-muted);
+}
+
+.control button {
+    display: grid;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    flex: none;
+    place-items: center;
+    margin-inline-end: 0.25rem;
+    border-radius: var(--radius-control);
+    color: var(--color-forest);
+}
+
+.control button:hover:enabled {
+    background: var(--color-soft-surface);
+}
+
+@media (max-width: 49rem) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+
+    .panel {
+        grid-row: 1;
+        padding: 1.25rem 1.5rem;
+    }
+
+    .panelCopy svg,
+    .panelCopy span {
+        display: none;
+    }
+
+    .motif {
+        inset-block-start: 50%;
+        inset-inline-start: auto;
+        inset-inline-end: 0;
+        inline-size: 8rem;
+    }
+
+    .brand {
+        margin-block-end: 1.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .control {
+        transition: none;
+    }
+}

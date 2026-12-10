@@ -1,0 +1,63 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/login"
+method: POST
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: eyJpdiI6Imh5aXRDR2xuWWliWWxpUFhDbVRFTkE9PSIsInZhbHVlIjoicHpLb3VSb3JkNFlYVFA5dm9wYkNjakFFWHpxS0JWdTRQT1lTQlA5ZGR1SFBkc2dOOW43cUNUaG1XSGZpTFVVbGtMMVZ2RVN6WE1zU3luVy9mcmIwNFZtcktyQm5KUjd3WnlBSU1ld252VjIzbytEc0FrTzV1ZnZZSmMxUFpxQ3kiLCJtYWMiOiJjNTZkYjQxOGIzMGEyYWYwOTVjMjk1ZDY5ZWEwNzU0OWMwNzYwNTMyZTYxZTBmMWI3ZmI1MzIyMzJjMjRlODM2IiwidGFnIjoiIn0=
+  Content-Type: application/json
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"admin@tajweed.test\",\r
+
+    \  \"password\": \"admin@123\"\r
+
+    }"
+scripts:
+  - type: beforeRequest
+    code: ""
+    language: text/javascript
+  - type: afterResponse
+    code: "if (pm.response.code >= 200 && pm.response.code < 300) {\r
+
+      \    const cookies = pm.response.headers.all();\r
+
+      \r
+
+      \    const xsrfCookie = cookies.find(header =>\r
+
+      \        header.key.toLowerCase() === \"set-cookie\" &&\r
+
+      \        header.value.startsWith(\"XSRF-TOKEN=\")\r
+
+      \    );\r
+
+      \r
+
+      \    if (xsrfCookie) {\r
+
+      \        const rawToken = xsrfCookie.value\r
+
+      \            .split(\";\")[0]\r
+
+      \            .substring(\"XSRF-TOKEN=\".length);\r
+
+      \r
+
+      \        const decodedToken = decodeURIComponent(rawToken);\r
+
+      \r
+
+      \        pm.collectionVariables.set(\"xsrf_token\", decodedToken);\r
+
+      \r
+
+      \        console.log(\"Login CSRF token updated\");\r
+
+      \    }\r
+
+      }"
+    language: text/javascript
+order: 1000

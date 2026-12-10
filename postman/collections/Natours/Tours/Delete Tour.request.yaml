@@ -1,0 +1,5 @@
+$kind: http-request
+url: 127.0.0.1:3000/api/v1/tours/6989eca1bc7f961f79c2b773
+method: DELETE
+settings: {}
+order: 8000

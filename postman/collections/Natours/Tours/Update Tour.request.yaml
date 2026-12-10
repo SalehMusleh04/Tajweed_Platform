@@ -1,0 +1,12 @@
+$kind: http-request
+url: 127.0.0.1:3000/api/v1/tours/698c1e632c98c561157197d6
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\" : \"The Forest Hiker\"\r
+
+    }"
+settings: {}
+order: 7000

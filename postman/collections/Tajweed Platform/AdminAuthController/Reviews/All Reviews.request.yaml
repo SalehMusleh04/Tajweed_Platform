@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://localhost:8000/api/admin/reviews
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+order: 1000

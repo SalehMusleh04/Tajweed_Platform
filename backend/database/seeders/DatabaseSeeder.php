@@ -20,6 +20,16 @@ class DatabaseSeeder extends Seeder
         $this->call([
         AdminSeeder::class,
         UserSeeder::class,
+        TopicSeeder::class,
+        SubscriptionPlanSeeder::class,
+        TeacherProfileSeeder::class,
+        LessonSeeder::class,
+        TeacherAvailabilitySeeder::class,
+        SubscriptionSeeder::class,
+        BookingSeeder::class,
+        PaymentSeeder::class,
+        ReviewSeeder::class,
+        MessageSeeder::class,
     ]);
     }
 }

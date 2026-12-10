@@ -1,0 +1,100 @@
+$kind: collection
+variables:
+  xsrf_token: ""
+scripts:
+  - type: http:beforeRequest
+    code: "const token = pm.collectionVariables.get(\"xsrf_token\");\r
+
+      \r
+
+      pm.request.headers.upsert({\r
+
+      \    key: \"Accept\",\r
+
+      \    value: \"application/json\"\r
+
+      });\r
+
+      \r
+
+      pm.request.headers.upsert({\r
+
+      \    key: \"Origin\",\r
+
+      \    value: \"http://localhost:5173\"\r
+
+      });\r
+
+      \r
+
+      pm.request.headers.upsert({\r
+
+      \    key: \"Referer\",\r
+
+      \    value: \"http://localhost:5173/\"\r
+
+      });\r
+
+      \r
+
+      if ([\"POST\", \"PUT\", \"PATCH\", \"DELETE\"].includes(pm.request.method)) {\r
+
+      \    if (token) {\r
+
+      \        pm.request.headers.upsert({\r
+
+      \            key: \"X-XSRF-TOKEN\",\r
+
+      \            value: token\r
+
+      \        });\r
+
+      \r
+
+      \        console.log(\"CSRF Token attached\");\r
+
+      \    } else {\r
+
+      \        console.error(\"CSRF Token missing\");\r
+
+      \    }\r
+
+      }"
+    language: text/javascript
+  - type: http:afterResponse
+    code: "const cookies = pm.response.headers.all();\r
+
+      \r
+
+      const xsrfCookie = cookies.find(header =>\r
+
+      \    header.key.toLowerCase() === \"set-cookie\" &&\r
+
+      \    header.value.startsWith(\"XSRF-TOKEN=\")\r
+
+      );\r
+
+      \r
+
+      if (xsrfCookie) {\r
+
+      \    const rawToken = xsrfCookie.value\r
+
+      \        .split(\";\")[0]\r
+
+      \        .substring(\"XSRF-TOKEN=\".length);\r
+
+      \r
+
+      \    const decodedToken = decodeURIComponent(rawToken);\r
+
+      \r
+
+      \    pm.collectionVariables.set(\"xsrf_token\", decodedToken);\r
+
+      \r
+
+      \    console.log(\"CSRF Token updated successfully\");\r
+
+      }"
+    language: text/javascript

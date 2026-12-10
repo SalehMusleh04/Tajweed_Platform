@@ -9,6 +9,8 @@ class Topic extends Model
 {
     protected $fillable = [
         'name',
+        'level',
+        'is_active',
         'description',
     ];
 

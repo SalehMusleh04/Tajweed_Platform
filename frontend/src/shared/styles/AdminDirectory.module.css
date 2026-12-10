@@ -1,0 +1,443 @@
+.page {
+    display: grid;
+    min-inline-size: 0;
+    gap: 1.25rem;
+    container-type: inline-size;
+}
+
+.heading {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.headingIcon,
+.metricIcon,
+.avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    color: var(--color-forest);
+    background: var(--color-soft-surface);
+}
+
+.headingIcon {
+    width: 3.15rem;
+    height: 3.15rem;
+    border-radius: var(--radius-control);
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.metric {
+    display: flex;
+    min-inline-size: 0;
+    min-block-size: 5.1rem;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    color: var(--color-forest);
+    text-align: start;
+}
+
+.metric[aria-pressed='true'] {
+    border-color: var(--color-forest);
+    box-shadow: inset 0 0 0 1px var(--color-forest);
+    background: var(--color-soft-surface);
+}
+
+.metric:hover {
+    border-color: var(--color-soft-green);
+}
+
+.metricIcon {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: var(--radius-control);
+}
+
+.metric[data-tone='pending'] .metricIcon {
+    background: var(--color-sand);
+}
+
+.metric[data-tone='rejected'] .metricIcon {
+    background: color-mix(in srgb, var(--color-danger) 9%, var(--color-surface));
+    color: var(--color-danger);
+}
+
+.directory {
+    min-inline-size: 0;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+}
+
+.directoryHead {
+    display: grid;
+    gap: 0.9rem;
+    padding: clamp(0.8rem, 2.5cqw, 1.25rem);
+    border-block-end: 1px solid var(--color-line);
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.search {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    color: var(--color-muted);
+}
+
+.search > svg {
+    flex: none;
+}
+
+.search input {
+    min-inline-size: 0;
+    flex: 1;
+    padding-block: 0.35rem;
+    color: var(--color-heading);
+}
+
+.select,
+.reason {
+    min-inline-size: 0;
+    min-block-size: 2.75rem;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-heading);
+    font-size: 0.875rem;
+}
+
+.reason {
+    resize: vertical;
+    font-weight: 400;
+}
+
+.primary,
+.secondary,
+.danger,
+.clear,
+.rowAction,
+.iconButton {
+    display: inline-flex;
+    min-block-size: 2.4rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding-inline: 0.8rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.primary,
+.danger {
+    background: var(--color-forest);
+    color: var(--color-surface);
+}
+
+.danger {
+    background: var(--color-danger);
+}
+
+.secondary {
+    border-color: var(--color-line);
+    color: var(--color-forest);
+}
+
+.clear,
+.rowAction,
+.iconButton {
+    color: var(--color-forest);
+}
+
+.clear {
+    justify-self: start;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.rowAction {
+    padding-inline: 0.6rem;
+    white-space: nowrap;
+}
+
+.iconButton {
+    flex: none;
+    width: 2.5rem;
+    padding-inline: 0;
+    background: var(--color-ivory);
+}
+
+.primary:hover:enabled {
+    background: var(--color-sidebar-active);
+}
+
+.secondary:hover:enabled,
+.rowAction:hover:enabled,
+.iconButton:hover:enabled {
+    background: var(--color-soft-surface);
+}
+
+.directory button:disabled,
+.dialog button:disabled {
+    opacity: 0.55;
+}
+
+.table {
+    width: 100%;
+    text-align: start;
+    font-size: 0.875rem;
+}
+
+.table th {
+    background: var(--color-ivory);
+    color: var(--color-muted);
+    text-align: start;
+    font-size: 0.75rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.table th,
+.table td {
+    padding: 0.8rem 0.75rem;
+}
+
+.table tbody tr + tr {
+    border-block-start: 1px solid var(--color-line);
+}
+
+.person {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.avatar {
+    width: 2.45rem;
+    height: 2.45rem;
+    border-radius: 50%;
+    font-weight: 800;
+}
+
+.badge {
+    display: inline-block;
+    max-inline-size: 100%;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: var(--color-ivory);
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+.badge[data-status='approved'] {
+    background: var(--color-soft-surface);
+    color: var(--color-forest);
+}
+
+.badge[data-status='pending'] {
+    background: color-mix(in srgb, var(--color-sand) 46%, var(--color-surface));
+    color: var(--color-heading);
+}
+
+.badge[data-status='rejected'],
+.accountStatus[data-status='suspended'] {
+    background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
+    color: var(--color-danger);
+}
+
+.accountStatus {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.45rem;
+    border-radius: 999px;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+}
+
+.accountStatus::before {
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
+}
+
+.accountStatus[data-status='active'] {
+    color: var(--color-success);
+}
+
+.empty {
+    padding: 2.3rem 1rem;
+    color: var(--color-muted);
+    text-align: center;
+}
+
+.notice,
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.75rem 1rem;
+}
+
+.notice {
+    color: var(--color-forest);
+    background: var(--color-soft-surface);
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.pagination {
+    justify-content: space-between;
+    border-block-start: 1px solid var(--color-line);
+}
+
+.dialog {
+    position: fixed;
+    inset-block: 0;
+    inset-inline: auto 0;
+    width: min(100%, 34rem);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--color-surface);
+    color: var(--color-heading);
+}
+
+.dialog::backdrop {
+    background: color-mix(in srgb, var(--color-heading) 38%, transparent);
+}
+
+.dialogContent {
+    display: grid;
+    align-content: start;
+    min-block-size: 100%;
+    gap: 1.25rem;
+    padding: clamp(1rem, 4vw, 1.75rem);
+}
+
+.detailsGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+    padding: 1rem;
+    border-radius: var(--radius-card);
+    background: var(--color-ivory);
+}
+
+.detailsGrid dt {
+    color: var(--color-muted);
+    font-size: 0.78rem;
+}
+
+.detailsGrid dd {
+    margin-block-start: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.detailsText h3 {
+    margin-block-end: 0.35rem;
+    color: var(--color-forest);
+    font-weight: 800;
+}
+
+.detailsText p {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    font-size: 0.9rem;
+    line-height: 1.65;
+}
+
+@container (min-width: 740px) {
+    .metrics {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .metric {
+        gap: 0.8rem;
+        padding: 1rem;
+    }
+
+    .filters {
+        grid-template-columns: minmax(14rem, 2fr) minmax(9rem, 1fr) minmax(9rem, 1fr) auto;
+    }
+
+    .search {
+        grid-column: auto;
+    }
+}
+
+@container (max-width: 680px) {
+    .table,
+    .table tbody {
+        display: block;
+    }
+
+    .table thead {
+        position: absolute;
+        margin: -1px;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 0.85rem;
+        gap: 0.55rem;
+    }
+
+    .table td {
+        min-inline-size: 0;
+        padding: 0;
+    }
+
+    .table td[data-label]::before {
+        display: block;
+        margin-block-end: 0.2rem;
+        color: var(--color-muted);
+        content: attr(data-label);
+        font-size: 0.75rem;
+    }
+
+    .identity,
+    .actionCell {
+        grid-column: 1 / -1;
+    }
+
+    .actionCell {
+        border-block-start: 1px solid var(--color-line);
+    }
+}

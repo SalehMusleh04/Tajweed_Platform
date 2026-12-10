@@ -1,0 +1,12 @@
+$kind: http-request
+url: 127.0.0.1:3000/api/v1/tours/monthly-plan/2021
+method: GET
+queryParams:
+  - key: sort
+    value: -price -ratingsAverage
+    disabled: true
+  - key: fields
+    value: name,price
+    disabled: true
+settings: {}
+order: 2000

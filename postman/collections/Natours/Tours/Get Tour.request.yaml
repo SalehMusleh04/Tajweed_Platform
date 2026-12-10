@@ -1,0 +1,5 @@
+$kind: http-request
+url: 127.0.0.1:3000/api/v1/tours/6989f12a5887061b0d67cedd
+method: GET
+settings: {}
+order: 6000

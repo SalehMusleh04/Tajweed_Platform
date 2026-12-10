@@ -9,9 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Lesson extends Model
 {
     protected $fillable = [
+        'topic_id',
         'title',
         'description',
         'duration_minutes',
+        'price_credits',
     ];
 
     protected function casts(): array

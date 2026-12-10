@@ -1,0 +1,14 @@
+$kind: http-request
+url: 127.0.0.1:3000/api/v1/tours
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\" : \"Saleh Tour\",\r
+
+    \    \"price\": 590\r
+
+    }"
+settings: {}
+order: 3000

@@ -1,0 +1,16 @@
+$kind: http-request
+name: update status
+url: http://localhost:8000/api/admin/users/3/status
+method: PATCH
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: eyJpdiI6IlBEYmtZYURlMFNmbDFOeFkyUFZJTUE9PSIsInZhbHVlIjoibkhJbkQ1Mm9YYlVPbjQrdTFmU2IvNUt5V0ZSc2E2U0RrRjFTNW1NdkdYRUJFVU9lRk4wR29scVlwRFZrNDltcFMyRVRmVEtoVzVJYmtoM3JDdEpadTQvL1FjTXAyMXpPTGdyNnVxVWJiUWlsMHJ2K0ZjQ2ZVbEtXMFNYbTZMYTAiLCJtYWMiOiJlNzgwY2E4MTdkYzU0ZDZmMmUzNTVlZDdhYmRkOWM3ZWNhNGZkM2I2NTE5NTc3NTE1ZDY3Y2M5NjdkZDNhNzJhIiwidGFnIjoiIn0=
+body:
+  type: json
+  content: "{\r
+
+    \    \"status\" : \"suspended\"\r
+
+    }"
+order: 2671

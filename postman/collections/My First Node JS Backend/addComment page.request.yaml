@@ -1,0 +1,7 @@
+$kind: http-request
+url: localhost:3000/addComment
+method: POST
+auth:
+  type: noauth
+settings: {}
+order: 1000

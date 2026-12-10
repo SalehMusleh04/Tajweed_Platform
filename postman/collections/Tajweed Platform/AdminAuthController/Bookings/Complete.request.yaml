@@ -1,0 +1,11 @@
+$kind: http-request
+url: http://localhost:8000/api/admin/bookings/5/complete
+method: PATCH
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: eyJpdiI6Ik8wRHdWcXF3YmR2YWJxV1J3QzdBS0E9PSIsInZhbHVlIjoiQy84ZWJSRUwxMkp0cUw0U1R1SVFiRFNRL2RYd2U0b0x6aCs1Nlo5dzZmVXlmZWpuYTNqVlBRaHJiTXZ6TWpkdllaVjJNVFRjZXRwbm9tL3UrZzNxL1F1eWQwM3dJemRYYTNOaWdtY003WmxLM1ZWV3NYeS9MVlVxVWY4akdtRnoiLCJtYWMiOiIwYjcxYmU5Nzc0ZTUwMjAwODg5ZWQ5OTJiMzdiZDIwNTc5Y2FmZmRlNTUyN2M0MzEwZjdmZmYxNzdhNTI3YjU4IiwidGFnIjoiIn0=
+body:
+  type: json
+  content: ""
+order: 3000

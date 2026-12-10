@@ -1,0 +1,5 @@
+$kind: http-request
+url: 127.0.0.1:3000/api/v1/users/5
+method: GET
+settings: {}
+order: 2000

@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://localhost:8000/api/admin/payments/2/refund-eligibility
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+order: 2886

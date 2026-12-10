@@ -2,12 +2,22 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Booking extends Model
 {
+    public const REPORTING_TIMEZONE = 'Asia/Amman';
+
+    public function scopeStartingBetween(Builder $query, CarbonInterface $start, CarbonInterface $end): Builder
+    {
+        return $query->where('starts_at', '>=', $start->avoidMutation()->utc())
+            ->where('starts_at', '<', $end->avoidMutation()->utc());
+    }
+
     protected function casts(): array
     {
         return [

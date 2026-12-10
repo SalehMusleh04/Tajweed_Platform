@@ -10,6 +10,10 @@ class SubscriptionPlan extends Model
     protected $fillable = [
         'name',
         'description',
+        'price_jod',
+        'credits',
+        'duration_months',
+        'is_active',
     ];
 
     protected function casts(): array

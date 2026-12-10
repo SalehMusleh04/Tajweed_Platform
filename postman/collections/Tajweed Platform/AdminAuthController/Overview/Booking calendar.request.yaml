@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://localhost:8000/api/admin/bookings/calendar?month=2026-12
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+order: 3000

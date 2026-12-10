@@ -1,0 +1,18 @@
+# Use this workspace to collaborate
+workspace:
+  id: 5c80a8dd-1802-49e5-8ab9-8d7d3799c954
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+cloudResources:
+  collections:
+    ../postman/collections/GATHER Point APIs: 51400567-5c829326-7d1c-4c0c-8703-18c207ee6800
+    ../postman/collections/FullStack-Users: 51400567-11466f16-41e9-45a0-8d48-90657ddf31b8
+    ../postman/collections/Natours: 51400567-2283cb9d-fbea-4115-924a-5d585f642250
+    ../postman/collections/My First Node JS Backend: 51400567-000cafdc-d5ef-412b-8260-449ad9377bb5
+    ../postman/collections/My Collection: 51400567-69ec59e6-058d-449c-8ca7-d755bc28ef45
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

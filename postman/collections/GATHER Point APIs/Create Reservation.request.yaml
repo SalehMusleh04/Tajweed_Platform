@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base_url}}/reservations.php"
+method: POST
+order: 2000

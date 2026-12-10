@@ -1,0 +1,17 @@
+$kind: http-request
+url: http://localhost:8000/api/admin/topics/2
+method: PATCH
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: eyJpdiI6Ilh2SXgwMk85YllsMzNtVTZIaXZIeFE9PSIsInZhbHVlIjoiWmQ4MXgzRXQ0T1BXbnhsZFNudHZTTVJueEozL3JSU1Q5RS9vbXA0MklLOWdIb0x2QmpRUmg2Z2M4VXg2T01EeTU1M3VZRUFKZ2hxZFpqUVE1YTRQbVYzZTBxajRpNkVwYmZnZlBvZGI3N0NicDBsRkprZ09RUTVQWHhaTU1VVDQiLCJtYWMiOiI5ZWI3MDcwNzBhNWQzYWY1ZGFkYzIwMzRiNWJiNTk3YmQxYmMyMjk4OTE1NDcxMzQyNDllN2MzNWUxMTRiMGMxIiwidGFnIjoiIn0=
+body:
+  type: json
+  content: "{\r
+
+    \    \"description\": \" شرح أحكام القلقلة مع أمثلة تطبيقية وتمارين\",\r
+
+    \    \"is_active\": false\r
+
+    }"
+order: 6000

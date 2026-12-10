@@ -1,0 +1,8 @@
+$kind: http-request
+name: index
+url: http://localhost:8000/api/admin/teachers
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+order: 1000

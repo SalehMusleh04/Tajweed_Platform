@@ -1,0 +1,46 @@
+.dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    min-width: 0;
+
+    container-type: inline-size;
+}
+
+.overviewGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 20px;
+}
+
+.analytics {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    min-width: 0;
+}
+
+.chartsGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+}
+
+@container (min-width: 760px) {
+    .chartsGrid {
+        grid-template-columns:
+            minmax(0, 1.9fr)
+            minmax(230px, 1fr);
+    }
+}
+
+@container (min-width: 1080px) {
+    .overviewGrid {
+        grid-template-columns:
+            minmax(0, 1fr)
+            minmax(270px, 0.32fr);
+    }
+}

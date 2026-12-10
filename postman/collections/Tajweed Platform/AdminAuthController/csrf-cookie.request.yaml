@@ -1,0 +1,48 @@
+$kind: http-request
+url: "{{base_url}}/sanctum/csrf-cookie"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    code: "const cookies = pm.response.headers.all();\r
+
+      \r
+
+      const xsrfCookie = cookies.find(header =>\r
+
+      \    header.key.toLowerCase() === \"set-cookie\" &&\r
+
+      \    header.value.startsWith(\"XSRF-TOKEN=\")\r
+
+      );\r
+
+      \r
+
+      if (xsrfCookie) {\r
+
+      \    const rawToken = xsrfCookie.value\r
+
+      \        .split(\";\")[0]\r
+
+      \        .substring(\"XSRF-TOKEN=\".length);\r
+
+      \r
+
+      \    const decodedToken = decodeURIComponent(rawToken);\r
+
+      \r
+
+      \    pm.collectionVariables.set(\"xsrf_token\", decodedToken);\r
+
+      \r
+
+      \    console.log(\"Initial CSRF token saved\");\r
+
+      }"
+    language: text/javascript
+  - type: beforeRequest
+    code: ""
+    language: text/javascript
+order: 2000

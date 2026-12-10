@@ -1,0 +1,20 @@
+$kind: http-request
+url: http://localhost:8000/api/admin/topics
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: eyJpdiI6ImxGV0xubDErTVdBN3VkVytIUGMyUmc9PSIsInZhbHVlIjoiZnhiSVlra0I3M2RDUFhQMGVrOUdwSTk5L21QUllmd0IvZGhzU1RYQkszUEdYRzZ1aDlIajB6aXI4R0M3Kzg5SlVhcWUzQzhjMkVtbm1pdjBNQUk5Y2xwN1VkSEQwYisyaGNubzg5S2p6N0lFbTB5d25PVytZSTFyNGdyaUtNNlQiLCJtYWMiOiJlOTk0NGE4Mjc2MzI2YWZjMmJhZGE0ODc2NTM5Mzg1NTUyNzliZWNjM2ZiNWM4YmZmMjIwZjhmYmE1NDQwNDg3IiwidGFnIjoiIn0=
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"أحكام القلقلة\",\r
+
+    \    \"description\": \"شرح مفهوم القلقلة وحروفها ومراتبها مع أمثلة تطبيقية من القرآن الكريم\",\r
+
+    \    \"is_active\": true\r
+
+    }"
+order: 3000
