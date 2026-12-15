@@ -27,3 +27,8 @@ export async function getRefundEligibility(id) {
     const { data } = await axiosClient.get('/api/admin/payments/' + id + '/refund-eligibility')
     return data.data
 }
+
+export async function getCurriculumLessons(signal, topicId) {
+    const { data } = await axiosClient.get(`/api/admin/topics/${topicId}/curriculum-lessons`, { signal })
+    return data.data
+}

@@ -1,37 +1,114 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+
+import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 
 import AdminSession from '../../features/auth/components/AdminSession'
-import LoginPage from '../../features/auth/pages/LoginPage'
-import AccountPage from '../../features/auth/pages/AccountPage'
-import RegisterPage from '../../features/auth/pages/RegisterPage'
 
-import AdminLayout from '../../layouts/admin/AdminLayout'
-import TeacherReviewPage from '../../features/teachers/pages/TeacherReviewPage'
-import StudentDirectoryPage from '../../features/students/pages/StudentDirectoryPage'
-import DashboardPage from '../../features/dashboard/pages/DashboardPage'
-import AdminResourcePage from '../../features/admin-resources/AdminResourcePage'
 import { resourcePages } from '../../features/admin-resources/resourcePages'
 import TeacherSession from '../../features/teacher/components/TeacherSession'
-import TeacherOverviewPage from '../../features/teacher/pages/TeacherOverviewPage'
-import TeacherLessonsPage from '../../features/teacher/pages/TeacherLessonsPage'
-import TeacherAvailabilityPage from '../../features/teacher/pages/TeacherAvailabilityPage'
-import TeacherBookingsPage from '../../features/teacher/pages/TeacherBookingsPage'
-import TeacherLayout, { TeacherPagePlaceholder } from '../../layouts/teacher/TeacherLayout'
-import { teacherNavigation } from '../../layouts/teacher/teacherNavigation'
+import { adminResourceUnavailable, roleFeatureUnavailable } from '../../config/features'
+import FeatureUnavailable from '../../shared/components/FeatureUnavailable'
+
+const AdminProgressPage = lazy(() => import('../../features/progress/AdminProgressPage'))
+const LoginPage = lazy(() => import('../../features/auth/pages/LoginPage'))
+const RegisterPage = lazy(() => import('../../features/auth/pages/RegisterPage'))
+const PasswordRecoveryPage = lazy(() => import('../../features/auth/pages/AccountRecoveryPage').then(module => ({ default: module.PasswordRecoveryPage })))
+const VerifyEmailPage = lazy(() => import('../../features/auth/pages/AccountRecoveryPage').then(module => ({ default: module.VerifyEmailPage })))
+const AdminLayout = lazy(() => import('../../layouts/admin/AdminLayout'))
+const TeacherReviewPage = lazy(() => import('../../features/teachers/pages/TeacherReviewPage'))
+const StudentDirectoryPage = lazy(() => import('../../features/students/pages/StudentDirectoryPage'))
+const DashboardPage = lazy(() => import('../../features/dashboard/pages/DashboardPage'))
+const AdminResourcePage = lazy(() => import('../../features/admin-resources/AdminResourcePage'))
+const TeacherOverviewPage = lazy(() => import('../../features/teacher/pages/TeacherOverviewPage'))
+const TeacherLessonsPage = lazy(() => import('../../features/teacher/pages/TeacherLessonsPage'))
+const TeacherAvailabilityPage = lazy(() => import('../../features/teacher/pages/TeacherAvailabilityPage'))
+const TeacherBookingsPage = lazy(() => import('../../features/teacher/pages/TeacherBookingsPage'))
+const TeacherStudentsPage = lazy(() => import('../../features/teacher/pages/TeacherStudentsPage'))
+const TeacherReviewsPage = lazy(() => import('../../features/teacher/pages/TeacherReviewsPage'))
+const TeacherEarningsPage = lazy(() => import('../../features/teacher/pages/TeacherEarningsPage'))
+const TeacherProfilePage = lazy(() => import('../../features/teacher/pages/TeacherProfilePage'))
+const TeacherLayout = lazy(() => import('../../layouts/teacher/TeacherLayout'))
+const AccountDashboard = lazy(() => import('../../features/account-dashboard/AccountDashboard'))
+const StudentAccountPage = lazy(() => import('../../features/account-dashboard/StudentAccountPage'))
+const MyLearningPage = lazy(() => import('../../features/my-learning/MyLearningPage'))
+const StudentNotifications = lazy(() => import('../../features/account-dashboard/StudentNotifications.jsx'))
+const StudentReviews = lazy(() => import('../../features/account-dashboard/StudentReviews.jsx'))
+const MyBookingsPage = lazy(() => import('../../features/booking/MyBookingsPage'))
+const MyProgressPage = lazy(() => import('../../features/progress/MyProgressPage'))
+
+const PublicWebsite = lazy(() => import('../../layouts/website/WebsiteLayout').then((module) => ({ default: module.PublicWebsite })))
+const SupportingPages = lazy(() => import('../../features/supporting-pages/SupportingPages'))
+const FindTeachersPage = lazy(() => import('../../features/teacher-discovery/FindTeachersPage'))
+const CurriculumPage = lazy(() => import('../../features/curriculum/CurriculumPage'))
+const TeacherProfileEntry = lazy(() => import('../../features/teacher-discovery/TeacherProfileEntry'))
+const BookingReviewPage = lazy(() => import('../../features/booking/BookingPages').then(module => ({ default: module.BookingReviewPage })))
+const BookingSuccessPage = lazy(() => import('../../features/booking/BookingPages').then(module => ({ default: module.BookingSuccessPage })))
+const PricingPage = lazy(() => import('../../features/subscriptions/SubscriptionPages').then(module => ({ default: module.PricingPage })))
+const CheckoutPage = lazy(() => import('../../features/subscriptions/SubscriptionPages').then(module => ({ default: module.CheckoutPage })))
+const PaymentResultPage = lazy(() => import('../../features/subscriptions/SubscriptionPages').then(module => ({ default: module.PaymentResultPage })))
+const StudentFinancePage = lazy(() => import('../../features/subscriptions/StudentFinancePage'))
+
+function UnavailableWebsite() {
+    return <PublicWebsite><main><FeatureUnavailable /></main></PublicWebsite>
+}
+
+function PublicRegistration() {
+    const [params] = useSearchParams()
+    const role = params.get('role')?.toLowerCase()
+    if (roleFeatureUnavailable(role)) return <UnavailableWebsite />
+    if (role === 'parent') return <RegisterPage />
+    return <PublicWebsite minimal><RegisterPage /></PublicWebsite>
+}
 
 function AppRoutes() {
     return (
-        <Routes>
+        <Suspense fallback={<div className="mx-auto mt-5 h-12 max-w-lg rounded-control bg-soft-surface" role="status" aria-label="جارٍ التحميل" />}><Routes>
 
-            <Route
-                path="/"
-                element={<Navigate to="/admin" replace />}
-            />
+            <Route path="/" element={<PublicWebsite />} />
+            {['/how-it-works', '/about', '/contact', '/help-center', '/faq', '/terms', '/privacy'].map(path =>
+                <Route key={path} path={path} element={<SupportingPages />} />)}
+            {['/student/profile', '/student/settings'].map(path => <Route key={path} path={path}
+                element={<PublicWebsite>{(account, session) =>
+                    <StudentAccountPage account={account} session={session} settings={path.endsWith('settings')} />}</PublicWebsite>} />)}
+            {['/student/my-subscription', '/student/subscriptions', '/student/payment-history', '/student/payments', '/student/payment-history/:paymentId'].map(path =>
+                <Route key={path} path={path} element={<PublicWebsite>{(account, session) => <StudentFinancePage
+                    key={account?.id ?? 'session'} account={account} session={session} subscription={path.endsWith('subscription') || path.endsWith('subscriptions')} />}</PublicWebsite>} />)}
+            {['/student/my-progress', '/student/progress'].map(path => <Route key={path} path={path}
+                element={<PublicWebsite>{(account, session) =>
+                    <MyProgressPage key={account?.id ?? 'session'} account={account} session={session} />}</PublicWebsite>} />)}
+            <Route path="/student/my-learning" element={<PublicWebsite>{(account, session) =>
+                <MyLearningPage key={account?.id ?? 'session'} account={account} session={session} />}</PublicWebsite>} />
+            {['/student/bookings', '/student/bookings/:bookingId', '/student/bookings/:bookingId/reschedule'].map(path =>
+                <Route key={path} path={path} element={<PublicWebsite>{(account, session) =>
+                    <MyBookingsPage key={account?.id ?? 'session'} account={account} session={session} />}</PublicWebsite>} />)}
+            <Route path="/student/notifications" element={<PublicWebsite>{(account, session) =>
+                <StudentNotifications key={account?.id ?? 'session'} account={account} session={session} />}</PublicWebsite>} />
+            {['/student/reviews', '/student/bookings/:bookingId/review'].map(path => <Route key={path} path={path}
+                element={<PublicWebsite>{(account, session) =>
+                    <StudentReviews key={account?.id ?? 'session'} account={account} session={session} />}</PublicWebsite>} />)}
+            <Route path="/pricing" element={<PublicWebsite>{account => <PricingPage account={account} />}</PublicWebsite>} />
+            <Route path="/checkout/subscription/:planId" element={<PublicWebsite><CheckoutPage /></PublicWebsite>} />
+            <Route path="/payment/success" element={<PublicWebsite>{account => <PaymentResultPage account={account} />}</PublicWebsite>} />
+            <Route path="/payment/cancelled" element={<PublicWebsite>{account => <PaymentResultPage account={account} cancelled />}</PublicWebsite>} />
+            {['/curriculum', '/curriculum/:level', '/curriculum/:level/topics/:topicId'].map(path =>
+                <Route key={path} path={path} element={<PublicWebsite>{account => <CurriculumPage account={account} />}</PublicWebsite>} />)}
+            {['/find-teachers', '/student/discover'].map(path =>
+                <Route key={path} path={path} element={<PublicWebsite key="teacher-discovery"><FindTeachersPage /></PublicWebsite>} />)}
+            <Route path="/teachers/:teacherId" element={<PublicWebsite><TeacherProfileEntry /></PublicWebsite>} />
+            <Route path="/booking/review" element={<PublicWebsite key="booking-review">{account => <BookingReviewPage account={account} />}</PublicWebsite>} />
+            <Route path="/booking/trial/review" element={<PublicWebsite key="trial-review">{account => <BookingReviewPage account={account} trial />}</PublicWebsite>} />
+            <Route path="/booking/success/:bookingId" element={<PublicWebsite><BookingSuccessPage /></PublicWebsite>} />
 
             <Route path="/admin/login" element={<LoginPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/login" element={<PublicWebsite minimal><LoginPage /></PublicWebsite>} />
+            <Route path="/forgot-password" element={<PublicWebsite minimal><PasswordRecoveryPage key="forgot" /></PublicWebsite>} />
+            <Route path="/reset-password" element={<PublicWebsite minimal><PasswordRecoveryPage key="reset" reset /></PublicWebsite>} />
+            <Route path="/verify-email" element={<PublicWebsite minimal key="verify-email">{(account, session) => <VerifyEmailPage account={account} loading={session.loading} />}</PublicWebsite>} />
+            {['account', 'parent', 'student', 'child'].map((mode) =>
+                <Route key={mode} path={'/' + mode + '/*'} element={roleFeatureUnavailable(mode)
+                    ? <UnavailableWebsite /> : <AccountDashboard />} />)}
+            <Route path="/register" element={<PublicRegistration />} />
+            <Route path="/feature-unavailable" element={<UnavailableWebsite />} />
 
             <Route element={<TeacherSession />}>
                 <Route path="/teacher" element={<TeacherLayout />}>
@@ -39,10 +116,10 @@ function AppRoutes() {
                     <Route path="lessons" element={<TeacherLessonsPage />} />
                     <Route path="availability" element={<TeacherAvailabilityPage />} />
                     <Route path="bookings" element={<TeacherBookingsPage />} />
-                    {teacherNavigation.flatMap((group) => group.items).filter((item) => item.path && !['lessons', 'availability', 'bookings'].includes(item.path)).map((item) => (
-                        <Route key={item.path} path={item.path}
-                            element={<TeacherPagePlaceholder path={item.path} title={item.label} />} />
-                    ))}
+                    <Route path="students" element={<TeacherStudentsPage />} />
+                    <Route path="reviews" element={<TeacherReviewsPage />} />
+                    <Route path="earnings" element={<TeacherEarningsPage />} />
+                    <Route path="profile" element={<TeacherProfilePage />} />
                     <Route path="*" element={<Navigate to="/teacher" replace />} />
                 </Route>
             </Route>
@@ -54,11 +131,14 @@ function AppRoutes() {
                     <Route path="teachers" element={<TeacherReviewPage />} />
                     <Route path="students" element={<StudentDirectoryPage />} />
 
+                    <Route path="progress-reports" element={<AdminProgressPage key="progress" />} />
+                    <Route path="safety-reports" element={<AdminProgressPage key="safety" confidential />} />
                     {Object.keys(resourcePages).map((resource) => (
                         <Route
                             key={resource}
-                            path={resource}
-                            element={<AdminResourcePage key={resource} resource={resource} />}
+                            path={adminResourceUnavailable(resource) ? resource + '/*' : resource}
+                            element={adminResourceUnavailable(resource)
+                                ? <FeatureUnavailable /> : <AdminResourcePage key={resource} resource={resource} />}
                         />
                     ))}
 
@@ -70,7 +150,7 @@ function AppRoutes() {
                 element={<Navigate to="/admin" replace />}
             />
 
-        </Routes>
+        </Routes></Suspense>
     )
 }
 

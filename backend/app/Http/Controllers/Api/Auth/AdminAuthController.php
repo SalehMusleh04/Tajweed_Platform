@@ -74,6 +74,7 @@ class AdminAuthController extends Controller
         'email' => $user->email,
         'role' => $user->role,
         'profile_image' => $user->profile_image,
+        'can_review_safety_reports' => $user->canReviewSafetyReports(),
     ]);
     }
 }

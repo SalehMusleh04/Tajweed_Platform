@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Review extends Model
@@ -17,6 +18,13 @@ class Review extends Model
         return [
             'rating' => 'integer',
         ];
+    }
+
+    public function scopePubliclyEligible(Builder $query): Builder
+    {
+        return $query->whereBetween('reviews.rating', [1, 5])->whereHas('booking', fn ($booking) =>
+            $booking->where('status', 'completed')->whereHas('lesson', fn ($lesson) =>
+                $lesson->whereColumn('lessons.teacher_id', 'reviews.teacher_id')));
     }
 
     public function booking(): BelongsTo

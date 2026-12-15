@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/api/account/students/{{student_id}}/bookings"
+method: POST
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+body:
+  type: json
+  content: |
+    {"lesson_id":"{{lesson_id}}","starts_at":"{{starts_at}}","trial":false,"subscription_id":"{{subscription_id}}"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Family workflow returns the expected response', () => {
+          pm.response.to.have.status(201);
+      });
+order: 4000

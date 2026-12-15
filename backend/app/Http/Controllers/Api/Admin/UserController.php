@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Admin\User\IndexUserRequest;
 use App\Http\Requests\Api\Admin\User\UpdateUserStatusRequest;
 use App\Models\User;
+use App\Services\ManagedChildren;
 use DB;
 use Illuminate\Http\Request;
 
@@ -45,7 +46,7 @@ class UserController extends Controller
                 'status',
                 'created_at',
             ])
-            ->latest()
+            ->orderByDesc('id')
             ->paginate($filters['per_page'] ?? 10);
 
         return response()->json([
@@ -90,8 +91,13 @@ class UserController extends Controller
             ], 403);
         }
 
-        $user->status = $filters['status'];
-        $user->save();
+        DB::transaction(function () use ($user, $filters): void {
+            $user->status = $filters['status'];
+            $user->save();
+            if ($user->status !== 'active' && ($user->role === 'parent' || $user->isManagedChild())) {
+                app(ManagedChildren::class)->revoke($user);
+            }
+        });
 
         return response()->json([
             "message" => "User status updated successfully",
@@ -105,6 +111,18 @@ class UserController extends Controller
     }
 
     public function destroy(User $user)
+    {
+        return DB::transaction(function () use ($user) {
+            if ($user->isManagedChild()) {
+                User::query()->whereKey($user->parent_id)->lockForUpdate()->firstOrFail();
+                app(ManagedChildren::class)->delete(User::query()->lockForUpdate()->findOrFail($user->id));
+                return response()->json(['message' => 'User deleted successfully.']);
+            }
+            return $this->destroyUser(User::query()->lockForUpdate()->findOrFail($user->id));
+        });
+    }
+
+    private function destroyUser(User $user)
     {
         if ($user->role === 'admin') {
             return response()->json([
@@ -152,7 +170,7 @@ class UserController extends Controller
             ], 409);
         }
 
-        if ($user->children()->exists()) {
+        if ($user->children()->whereNull('child_independent_at')->exists()) {
             return response()->json([
                 'message' => 'Parent has linked children.'
             ], 409);

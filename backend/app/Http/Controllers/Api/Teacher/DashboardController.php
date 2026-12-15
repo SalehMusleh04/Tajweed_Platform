@@ -26,6 +26,7 @@ class DashboardController extends Controller
         return response()->json(['data' => [
             ...$teacher->only(['id', 'first_name', 'last_name', 'email', 'role']),
             'approval_status' => $teacher->teacherProfile?->approval_status ?? 'draft',
+            'profile_image' => $teacher->teacherAvatarUrl(),
         ]]);
     }
 

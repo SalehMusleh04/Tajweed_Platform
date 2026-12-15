@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/topics/{{admin_curriculum_topic_id}}/curriculum-lessons"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the admin curriculum response', () => {
+          pm.response.to.have.status(200);
+      });
+order: 7000

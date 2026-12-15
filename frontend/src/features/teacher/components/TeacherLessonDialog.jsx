@@ -1,3 +1,4 @@
+import { useLocale } from '../../../shared/i18n/locale'
 import { useRef, useState } from 'react'
 import { Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -10,21 +11,27 @@ import { lessonStatusLabels } from '../../../shared/utils/directoryLabels'
 import { readFormValues } from '../../../shared/utils/formValues'
 import SectionStatus from '../../dashboard/components/SectionStatus'
 import {
-    getTeacherLesson, getTeacherTopics, resubmitTeacherLesson, saveTeacherLesson, setTeacherLessonActivation,
+    getTeacherCurriculumLessons, getTeacherLesson, getTeacherTopics, resubmitTeacherLesson,
+    saveTeacherLesson, setTeacherLessonActivation,
 } from '../api/teacherLessonsApi'
 
 const validationMessages = {
-    title: 'أدخل عنوانًا لا يتجاوز 255 حرفًا.',
-    description: 'أدخل وصفًا للدرس ضمن الحجم المسموح.',
+    level: 'اختر المستوى الصحيح.',
+    curriculum_lesson_id: 'اختر عنوانًا منهجيًا متاحًا.',
+    description: 'تحقّق من وصف الدرس.',
     topic_id: 'اختر موضوعًا متاحًا.',
-    duration_minutes: 'أدخل عددًا صحيحًا من 1 إلى 255 دقيقة.',
-    price_credits: 'أدخل سعرًا من 0.01 إلى 99,999,999.99 بمنزلتين عشريتين كحد أقصى.',
+    duration_minutes: 'اختر 30 أو 45 أو 60 دقيقة.',
+    price_credits: 'أدخل سعرًا موجبًا بمنزلتين عشريتين كحد أقصى.',
 }
 
+const levels = ['تأسيسي', 'تكميلي', 'متقدم']
+const durations = [30, 45, 60]
+
 function LessonField({ label, name, error, children }) {
+    const { t } = useLocale()
     const message = error ? validationMessages[name] : null
     return <label className="grid gap-1 text-sm font-bold">
-        {label}
+        {t(label)}
         {children({
             name,
             'aria-invalid': message ? true : undefined,
@@ -35,52 +42,99 @@ function LessonField({ label, name, error, children }) {
 }
 
 function LessonForm({ record, busy, invalid, onSave, onCancel }) {
-    const topics = useRequest(getTeacherTopics)
-    const choices = [...(topics.data ?? [])]
-    if (topics.data && record?.topic && !choices.some((topic) => topic.id === record.topic_id)) {
-        choices.push({ ...record.topic, name: `${record.topic.name} (الموضوع الحالي متوقف)` })
+    const { t } = useLocale()
+    const legacy = Boolean(record && !record.curriculum_lesson_id)
+    const [selection, setSelection] = useState(() => ({
+        level: record?.topic?.level ?? '',
+        topic: String(record?.topic_id ?? ''),
+        title: String(record?.curriculum_lesson_id ?? ''),
+    }))
+    const topics = useRequest(getTeacherTopics, legacy ? null : selection.level)
+    const topicChoices = [...(topics.data ?? [])]
+    const currentTopic = record?.topic
+    if (currentTopic?.level === selection.level && !topicChoices.some(({ id }) => id === currentTopic.id)) {
+        topicChoices.push(currentTopic)
+    }
+    const topic = topicChoices.find(({ id }) => String(id) === selection.topic)
+    const titles = useRequest(getTeacherCurriculumLessons, !legacy && topic?.is_active !== false ? topic?.id : null)
+    const titleChoices = [...(titles.data ?? [])]
+    const currentTitle = record?.curriculum_lesson
+    if (topic?.id === currentTitle?.topic_id && currentTitle && !titleChoices.some(({ id }) => id === currentTitle.id)) {
+        titleChoices.push(currentTitle)
     }
 
-    return <>
-        <SectionStatus request={topics} loadingText="جارٍ تحميل الموضوعات…" errorText="تعذّر تحميل الموضوعات." />
-        {topics.data && choices.length === 0 && <p className="text-muted">لا توجد موضوعات متاحة لإضافة درس.</p>}
-        {choices.length > 0 && <form className="mt-3 grid gap-4" onSubmit={(event) => {
-            event.preventDefault()
-            onSave(readFormValues(event.currentTarget))
-        }}>
-            <fieldset disabled={busy} className="grid min-w-0 gap-4">
-                <LessonField name="title" label="عنوان الدرس" error={invalid.title}>{(props) => (
-                    <input {...props} className={styles.select} required maxLength={255} defaultValue={record?.title} />
-                )}</LessonField>
-                <LessonField name="topic_id" label="الموضوع" error={invalid.topic_id}>{(props) => (
-                    <select {...props} className={styles.select} required defaultValue={record?.topic_id ?? ''}>
-                        <option value="" disabled>اختر موضوعًا</option>
-                        {choices.map((topic) => <option key={topic.id} value={topic.id}>{topic.name} — {topic.level}</option>)}
+    const selectedTitle = titleChoices.some(({ id }) => String(id) === selection.title)
+
+    return <form className="grid gap-4" onSubmit={(event) => {
+        event.preventDefault()
+        if (legacy || selectedTitle) onSave(readFormValues(event.currentTarget))
+    }}>
+        <fieldset disabled={busy} className="grid min-w-0 gap-3">
+            {legacy ? <p className="text-sm text-muted">
+                {record.title} · {record.duration_minutes} دقيقة · درس قديم بانتظار اعتماد الربط بالمنهج.
+            </p> : <>
+                <LessonField name="level" label="المستوى" error={invalid.level}>{(props) => (
+                    <select {...props} className={styles.select} required value={selection.level}
+                        onChange={(event) => setSelection({ level: event.target.value, topic: '', title: '' })}>
+                        <option value="">{t('اختر المستوى')}</option>
+                        {levels.map((level) => <option key={level} value={level}>{t(level)}</option>)}
                     </select>
                 )}</LessonField>
-                <LessonField name="description" label="وصف الدرس" error={invalid.description}>{(props) => (
-                    <textarea {...props} className={styles.reason} required rows={4} defaultValue={record?.description} />
+                <LessonField name="topic_id" label="الموضوع" error={invalid.topic_id}>{(props) => (
+                    <select {...props} className={styles.select} required disabled={!selection.level || !topicChoices.length}
+                        value={selection.topic} onChange={(event) => setSelection({
+                            level: selection.level, topic: event.target.value, title: '',
+                        })}>
+                        <option value="">{t('اختر الموضوع')}</option>
+                        {topicChoices.map((item) => <option key={item.id} value={item.id}>
+                            {item.name}{item.is_active === false ? ' (متوقف)' : ''}
+                        </option>)}
+                    </select>
                 )}</LessonField>
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <LessonField name="duration_minutes" label="المدة بالدقائق" error={invalid.duration_minutes}>{(props) => (
-                        <input {...props} className={styles.select} type="number" required min={1} max={255}
-                            step={1} defaultValue={record?.duration_minutes ?? 30} />
-                    )}</LessonField>
-                    <LessonField name="price_credits" label="السعر (Credits)" error={invalid.price_credits}>{(props) => (
-                        <input {...props} className={styles.select} type="number" required min="0.01" max="99999999.99"
-                            step="0.01" defaultValue={record?.price_credits} />
-                    )}</LessonField>
-                </div>
-            </fieldset>
-            <div className="flex flex-wrap gap-2">
-                <button type="submit" className={styles.primary} disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ الدرس'}</button>
-                {record && <button type="button" className={styles.secondary} disabled={busy} onClick={onCancel}>إلغاء التعديل</button>}
+                {selection.level && <SectionStatus request={topics} loadingText="جارٍ تحميل المواضيع…"
+                    errorText="تعذّر تحميل المواضيع." />}
+                {selection.level && topics.data && !topicChoices.length && <p className="text-sm text-muted">{t('لا توجد مواضيع نشطة.')}</p>}
+                <LessonField name="curriculum_lesson_id" label="عنوان الدرس" error={invalid.curriculum_lesson_id}>{(props) => (
+                    <select {...props} className={styles.select} required disabled={!topic || !titleChoices.length}
+                        value={selection.title} onChange={(event) => setSelection({ ...selection, title: event.target.value })}>
+                        <option value="">{t('اختر عنوان الدرس')}</option>
+                        {titleChoices.map((item) => <option key={item.id} value={item.id}>
+                            {item.title}{item.is_active === false || topic?.is_active === false ? ' (متوقف)' : ''}
+                        </option>)}
+                    </select>
+                )}</LessonField>
+                {topic && topic.is_active !== false && <SectionStatus request={titles} loadingText="جارٍ تحميل العناوين…"
+                    errorText="تعذّر تحميل العناوين." />}
+                {topic && titles.data && !titleChoices.length && <p className="text-sm text-muted">{t('لا توجد عناوين نشطة.')}</p>}
+            </>}
+            <div className="grid gap-3 sm:grid-cols-2">
+                {!legacy && <LessonField name="duration_minutes" label="المدة بالدقائق" error={invalid.duration_minutes}>{(props) => (
+                    <select {...props} className={styles.select} required disabled={!selectedTitle}
+                        defaultValue={record?.duration_minutes ?? ''}>
+                        <option value="">{t('اختر المدة')}</option>
+                        {durations.map((minutes) => <option key={minutes} value={minutes}>{minutes} {t('دقيقة')}</option>)}
+                    </select>
+                )}</LessonField>}
+                <LessonField name="price_credits" label="السعر (Credits)" error={invalid.price_credits}>{(props) => (
+                    <input {...props} className={styles.select} type="number" required min="0.01" max="99999999.99"
+                        step="0.01" defaultValue={record?.price_credits} />
+                )}</LessonField>
             </div>
-        </form>}
-    </>
+            <LessonField name="description" label="وصف الدرس" error={invalid.description}>{(props) => (
+                <textarea {...props} className={styles.reason} required rows={4} defaultValue={record?.description} />
+            )}</LessonField>
+        </fieldset>
+        <div className="flex flex-wrap gap-2">
+            <button type="submit" className={styles.primary} disabled={busy || (!legacy && !selectedTitle)}>
+                {t(busy ? 'جارٍ الحفظ…' : 'حفظ الدرس')}
+            </button>
+            {record && <button type="button" className={styles.secondary} disabled={busy} onClick={onCancel}>{t('إلغاء التعديل')}</button>}
+        </div>
+    </form>
 }
 
 function TeacherLessonApprovalNotice({ status, onContinue }) {
+    const { t } = useLocale()
     const action = status === 'pending' ? 'متابعة طلب الاعتماد'
         : status === 'rejected' ? 'تعديل الطلب وإعادة إرساله'
             : 'إرسال طلب الاعتماد'
@@ -91,19 +145,20 @@ function TeacherLessonApprovalNotice({ status, onContinue }) {
                 <Info size={19} aria-hidden="true" />
             </div>
             <div className="space-y-2 text-sm leading-relaxed">
-                <p className="font-bold text-forest">يمكنك إنشاء درس قبل اعتماد حسابك</p>
-                <p>دروسك لن تظهر للطلاب طالما حسابك غير معتمد. بعد اعتماد الحساب، يلزم اعتماد كل درس وتفعيله حتى يصبح متاحًا للحجز.</p>
-                {status === 'pending' && <p className="font-bold text-forest">طلب اعتماد حسابك قيد المراجعة.</p>}
+                <p className="font-bold text-forest">{t('يمكنك إنشاء درس قبل اعتماد حسابك')}</p>
+                <p>{t('دروسك لن تظهر للطلاب طالما حسابك غير معتمد. بعد اعتماد الحساب، يلزم اعتماد كل درس وتفعيله حتى يصبح متاحًا للحجز.')}</p>
+                {status === 'pending' && <p className="font-bold text-forest">{t('طلب اعتماد حسابك قيد المراجعة.')}</p>}
             </div>
         </div>
         <div className="flex flex-wrap gap-2">
-            <button type="button" className={styles.primary} onClick={onContinue}>متابعة إنشاء الدرس</button>
-            <Link to="/account" state={{ returnToTeacherLessons: true }} className={styles.secondary}>{action}</Link>
+            <button type="button" className={styles.primary} onClick={onContinue}>{t('متابعة إنشاء الدرس')}</button>
+            <Link to="/teacher/profile#verification" className={styles.secondary}>{action}</Link>
         </div>
     </ModalDialog>
 }
 
 export default function TeacherLessonDialog({ selection, approvalStatus, onClose, onChanged }) {
+    const { t } = useLocale()
     const creating = selection === 'create'
     const request = useRequest(getTeacherLesson, creating ? null : selection)
     const record = request.data
@@ -131,9 +186,12 @@ export default function TeacherLessonDialog({ selection, approvalStatus, onClose
             onChanged(message)
         } catch (failure) {
             const status = failure.response?.status
-            setInvalid(failure.response?.data?.errors ?? {})
+            const errors = failure.response?.data?.errors ?? {}
+            setInvalid(errors)
+            const [field, messages] = Object.entries(errors)[0] ?? []
             setError(status === 409 ? 'تغيّرت حالة الدرس. أعد فتح التفاصيل قبل المحاولة مرة أخرى.'
-                : status === 422 ? 'راجع الحقول المحددة.'
+                : status === 422 ? (/^[\u0600-\u06ff]/.test(messages?.[0] ?? '') ? messages[0]
+                    : validationMessages[field] ?? 'راجع الحقول المحددة.')
                     : 'تعذّر حفظ العملية. حاول مرة أخرى.')
         } finally {
             saving.current = false
@@ -145,13 +203,13 @@ export default function TeacherLessonDialog({ selection, approvalStatus, onClose
         return <TeacherLessonApprovalNotice status={approvalStatus} onContinue={() => setNoticeDismissed(true)} />
     }
 
-    return <ModalDialog title={creating ? 'إضافة درس' : editing ? 'تعديل الدرس' : 'تفاصيل الدرس'}
+    return <ModalDialog title={t(creating ? 'إضافة درس' : editing ? 'تعديل الدرس' : 'تفاصيل الدرس')}
         busy={busy} onClose={onClose}>
         {!creating && <SectionStatus request={request} loadingText="جارٍ تحميل الدرس…"
             errorText={request.error?.response?.status === 404 ? 'الدرس غير متاح.' : 'تعذّر تحميل الدرس.'} />}
-        <FormFeedback message={error} details={Object.keys(invalid).map((field) => validationMessages[field])} />
+        <FormFeedback message={error} />
         {record?.status === 'rejected' && record.rejection_reason && <p className="mb-3 whitespace-pre-wrap wrap-anywhere text-sm text-danger">
-            <strong>سبب الرفض</strong> {record.rejection_reason}
+            <strong>{t('سبب الرفض')}</strong> {record.rejection_reason}
         </p>}
         {(creating || (record && editing)) && <LessonForm record={record} busy={busy} invalid={invalid}
             onCancel={() => startEditing(false)}
@@ -162,22 +220,22 @@ export default function TeacherLessonDialog({ selection, approvalStatus, onClose
             <h3 className="wrap-anywhere font-bold text-forest">{record.title}</h3>
             <p className="my-3 whitespace-pre-wrap wrap-anywhere text-sm">{record.description}</p>
             <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div><dt className="text-muted">الموضوع</dt><dd>{record.topic?.name}</dd></div>
-                <div><dt className="text-muted">حالة الاعتماد</dt><dd>{lessonStatusLabels[record.status]}</dd></div>
-                <div><dt className="text-muted">المدة</dt><dd>{record.duration_minutes} دقيقة</dd></div>
-                <div><dt className="text-muted">السعر</dt><dd>{record.price_credits} Credits</dd></div>
-                {record.status === 'approved' && <div><dt className="text-muted">التفعيل</dt><dd>{record.is_active ? 'مفعّل' : 'متوقف'}</dd></div>}
+                <div><dt className="text-muted">{t('الموضوع')}</dt><dd>{record.topic?.name}</dd></div>
+                <div><dt className="text-muted">{t('حالة الاعتماد')}</dt><dd>{t(lessonStatusLabels[record.status])}</dd></div>
+                <div><dt className="text-muted">{t('المدة')}</dt><dd>{record.duration_minutes} {t('دقيقة')}</dd></div>
+                <div><dt className="text-muted">{t('السعر')}</dt><dd>{record.price_credits} {t('رصيد')}</dd></div>
+                {record.status === 'approved' && <div><dt className="text-muted">{t('التفعيل')}</dt><dd>{t(record.is_active ? 'مفعّل' : 'متوقف')}</dd></div>}
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" className={styles.primary} disabled={busy} onClick={() => startEditing(true)}>تعديل الدرس</button>
+                <button type="button" className={styles.primary} disabled={busy} onClick={() => startEditing(true)}>{t('تعديل الدرس')}</button>
                 {record.status === 'approved' && <button type="button" className={styles.secondary} disabled={busy}
                     onClick={() => change(() => setTeacherLessonActivation(record.id, !record.is_active),
                         record.is_active ? 'تم تعطيل الدرس.' : 'تم تفعيل الدرس.')}>
-                    {record.is_active ? 'تعطيل الدرس' : 'تفعيل الدرس'}
+                    {t(record.is_active ? 'تعطيل الدرس' : 'تفعيل الدرس')}
                 </button>}
                 {record.status === 'rejected' && <button type="button" className={styles.secondary} disabled={busy}
-                    onClick={() => change(() => resubmitTeacherLesson(record.id), 'أُعيد إرسال الدرس للمراجعة.')}>إعادة الإرسال للمراجعة</button>}
-                {busy && <span role="status" className="self-center text-sm text-muted">جارٍ الحفظ…</span>}
+                    onClick={() => change(() => resubmitTeacherLesson(record.id), 'أُعيد إرسال الدرس للمراجعة.')}>{t('إعادة الإرسال للمراجعة')}</button>}
+                {busy && <span role="status" className="self-center text-sm text-muted">{t('جارٍ الحفظ…')}</span>}
             </div>
         </>}
     </ModalDialog>

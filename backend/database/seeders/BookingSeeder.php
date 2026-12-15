@@ -32,7 +32,7 @@ class BookingSeeder extends Seeder
                 ->first();
 
             $teacher = $teachers[$index % $teachers->count()];
-            $lesson = $teacher->lessons()->first();
+            $lesson = $teacher->lessons()->withActiveCurriculum()->first();
 
             if (!$student || !$subscription || !$lesson) {
                 continue;

@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/topics/{{admin_curriculum_topic_id}}/curriculum-lessons"
+method: POST
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+body:
+  type: json
+  content: |
+    {"title":"عنوان اختباري","is_active":true}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the admin curriculum response', () => {
+          pm.response.to.have.status(201);
+          const lesson = pm.response.json().data;
+          pm.expect(lesson.title).to.equal('عنوان اختباري');
+          pm.collectionVariables.set('admin_curriculum_lesson_id', lesson.id);
+      });
+order: 8000

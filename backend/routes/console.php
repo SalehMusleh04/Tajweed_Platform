@@ -16,3 +16,5 @@ Schedule::command('subscriptions:expire')
 Schedule::command('bookings:auto-complete')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('notifications:remind')->everyMinute()->withoutOverlapping();

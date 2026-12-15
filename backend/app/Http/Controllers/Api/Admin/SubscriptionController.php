@@ -44,7 +44,7 @@ class SubscriptionController extends Controller
         }
 
         $subscriptions = $query
-            ->orderBy('created_at', 'desc')
+            ->orderByDesc('id')
             ->get();
 
         return response()->json([

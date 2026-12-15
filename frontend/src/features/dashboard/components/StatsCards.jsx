@@ -1,3 +1,4 @@
+import { useLocale } from '../../../shared/i18n/locale'
 import {
     GraduationCap,
     Users,
@@ -8,32 +9,33 @@ import {
 import StatCard from './StatCard'
 
 function StatsCards({ data }) {
+    const { t } = useLocale()
     const cards = [
         {
-            title: 'إجمالي المعلمين',
+            title: t('إجمالي المعلمين'),
             value: data.users.total_teachers,
-            description: `بانتظار الاعتماد: ${data.requires_attention.pending_teachers}`,
+            description: `${t('بانتظار الاعتماد')}: ${data.requires_attention.pending_teachers}`,
             icon: GraduationCap,
             variant: 'forest',
         },
         {
-            title: 'إجمالي الطلاب',
+            title: t('إجمالي الطلاب'),
             value: data.users.total_students,
-            description: `الطلاب النشطون: ${data.users.active_students}`,
+            description: `${t('الطلاب النشطون')}: ${data.users.active_students}`,
             icon: Users,
             variant: 'sand',
         },
         {
-            title: 'إجمالي الحجوزات',
+            title: t('إجمالي الحجوزات'),
             value: data.bookings.total_bookings,
-            description: `الحجوزات المكتملة: ${data.bookings.completed_bookings}`,
+            description: `${t('الحجوزات المكتملة')}: ${data.bookings.completed_bookings}`,
             icon: CalendarDays,
             variant: 'white',
         },
         {
-            title: 'الاشتراكات النشطة',
+            title: t('الاشتراكات النشطة'),
             value: data.subscriptions.active_subscriptions,
-            description: 'اشتراكات نشطة حاليًا',
+            description: t('اشتراكات نشطة حاليًا'),
             icon: Layers,
             variant: 'white',
         },

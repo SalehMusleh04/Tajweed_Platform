@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/topics/{{admin_curriculum_topic_id}}/curriculum-lessons/{{admin_curriculum_lesson_id}}"
+method: DELETE
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the admin curriculum response', () => {
+          pm.response.to.have.status(204);
+      });
+order: 11000

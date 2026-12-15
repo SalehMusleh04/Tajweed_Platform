@@ -13,23 +13,24 @@ function StatCard({
 }) {
     return (
         <article
-            className={`flex min-h-[142px] flex-col justify-between gap-3 rounded-card border p-5 ${variants[variant]}`}
+            className={`flex min-w-0 flex-col gap-3 rounded-card border p-4 sm:p-5 ${variants[variant]}`}
         >
             <div className="flex items-start justify-between gap-3">
 
-                <h2 className="text-sm font-bold">
+                <h2 className="min-w-0 wrap-anywhere text-sm font-bold">
                     {title}
                 </h2>
 
                 <Icon
                     size={23}
                     strokeWidth={1.7}
-                    className="shrink-0 opacity-80"
+                    className="shrink-0"
+                    aria-hidden="true"
                 />
 
             </div>
 
-            <p className="text-4xl font-extrabold">
+            <p className="mt-auto wrap-anywhere text-3xl font-extrabold sm:text-4xl">
                 {value}
             </p>
 

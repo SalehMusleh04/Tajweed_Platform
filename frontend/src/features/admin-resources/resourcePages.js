@@ -1,9 +1,10 @@
-import { BookOpen, CalendarDays, Coins, CreditCard, Layers, Library, ListChecks, Star } from 'lucide-react'
+import { BookOpen, CalendarDays, Coins, CreditCard, Layers, Library, ListChecks, Star, Users } from 'lucide-react'
 
 import { formatDirectoryDate as date, personName } from '../../shared/utils/directoryLabels'
 
 const person = (user) => personName(user, '—')
 const status = {
+    not_submitted: 'لم يُرسل الطلب',
     pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض',
     reserved: 'محجوز', confirmed: 'مؤكد', awaiting_approval: 'بانتظار اعتماد الإتمام',
     completed: 'مكتمل', cancelled: 'ملغى', disputed: 'متنازع عليه', no_show: 'عدم حضور',
@@ -63,6 +64,17 @@ function bookingActions(row) {
 }
 
 export const resourcePages = {
+    'parent-verifications': {
+        title: 'اعتماد أولياء الأمور', icon: Users, description: 'مراجعة مستند الهوية وإقرار ولي الأمر.',
+        filters: [filter('verification_status', 'حالة الاعتماد', options(['not_submitted', 'pending', 'approved', 'rejected']))],
+        search: 'ابحث باسم ولي الأمر أو بريده',
+        columns: [['ولي الأمر', person], ['البريد الإلكتروني', 'email'], ['الحالة', (row) => status[row.verification_status]]],
+        details: [['تاريخ الإقرار', (row) => time(row.guardian_declared_at)], ['سبب الرفض', 'rejection_reason']],
+        actions: (row) => row.verification_status === 'pending' ? [
+            { label: 'اعتماد', endpoint: 'approve' },
+            { label: 'رفض', endpoint: 'reject', danger: true, fields: [reason('rejection_reason')] },
+        ] : [],
+    },
     topics: {
         title: 'مواضيع التجويد', icon: Library, description: 'إدارة المواضيع والمستويات المستخدمة في الدروس.',
         filters: [filter('level', 'المستوى', levels)], search: 'ابحث عن موضوع',
@@ -73,7 +85,8 @@ export const resourcePages = {
     lessons: {
         title: 'الدروس', icon: BookOpen, description: 'مراجعة الدروس ومتابعة حالة اعتمادها.',
         filters: [state('pending', 'approved', 'rejected')], search: 'ابحث بعنوان الدرس أو اسم المعلّم',
-        columns: [['الدرس', 'title'], ['المعلّم', (r) => person(r.teacher)], ['الموضوع', (r) => r.topic?.name],
+        columns: [['عرض المعلّم', 'title'], ['المعلّم', (r) => person(r.teacher)], ['الموضوع', (r) => r.topic?.name],
+            ['المستوى', (r) => r.topic?.level], ['عنوان المنهج', (r) => r.curriculum_lesson?.title ?? 'درس قديم غير مربوط'],
             ['الحالة', label], ['المدة بالدقائق', 'duration_minutes']],
         details: [['السعر بالأرصدة', 'price_credits'], ['حالة النشر', isActive], ['الوصف', 'description'], ['سبب الرفض', 'rejection_reason']],
         actions: reviewActions,
@@ -144,7 +157,7 @@ export const resourcePages = {
         identity: 'teacher_id',
         details: [],
         adaptList: (data) => ({
-            rows: data.teachers,
+            rows: [...data.teachers].sort((a, b) => b.teacher_id - a.teacher_id),
             totals: [['الإيراد المؤهل', amount(data.total_revenue)], ['مستحقات المعلّمين', amount(data.total_teacher_earnings)],
                 ['عمولة المنصة', amount(data.total_platform_earnings)]],
             warning: data.is_complete === false ? 'المبالغ جزئية. حجوزات تعذّر تسعيرها: ' + data.unpriced_booking_ids.length : '',

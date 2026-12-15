@@ -11,6 +11,7 @@ class Payment extends Model
     {
         return [
             'amount' => 'decimal:3',
+            'checkout_credits' => 'decimal:2',
             'paid_at' => 'datetime',
         ];
     }

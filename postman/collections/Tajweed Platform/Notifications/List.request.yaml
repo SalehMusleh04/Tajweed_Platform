@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/notifications"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the notifications contract', () => {
+          pm.response.to.have.status(200);
+          pm.expect(pm.response.json().data).to.be.an('array');
+      });
+order: 1000

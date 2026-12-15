@@ -11,6 +11,7 @@ import {
     Coins,
     ListChecks,
 } from 'lucide-react'
+import { adminResourceUnavailable } from '../../../../config/features'
 
 export const navigationGroups = [
     {
@@ -26,6 +27,9 @@ export const navigationGroups = [
     {
         title: 'إدارة المستخدمين',
         items: [
+            { label: 'بلاغات السلامة', path: 'safety-reports', icon: ListChecks, supportOnly: true },
+            { label: 'تقارير التعلّم', path: 'progress-reports', icon: Users },
+            { label: 'اعتماد أولياء الأمور', path: 'parent-verifications', icon: Users },
             {
                 label: 'المعلمون',
                 path: 'teachers',
@@ -88,4 +92,4 @@ export const navigationGroups = [
             },
         ],
     },
-]
+].map(group => ({ ...group, items: group.items.filter(item => !adminResourceUnavailable(item.path)) }))

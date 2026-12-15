@@ -1,3 +1,4 @@
+import { useLocale } from '../../../shared/i18n/locale'
 import SectionStatus from './SectionStatus'
 
 import {
@@ -14,8 +15,9 @@ import {
 import { formatCurrency, formatMonth } from '../utils/dashboardHelpers'
 
 function FinancialChart({ financial, reporting, period, setPeriod, overview }) {
+    const { t, locale } = useLocale()
     const monthlyData = reporting.data?.months.map((row) => ({
-        month: formatMonth(row.month),
+        month: formatMonth(row.month, locale),
         revenue: Number(row.revenue),
         teacherEarnings: Number(row.teacher_earnings),
     }))
@@ -46,11 +48,11 @@ function FinancialChart({ financial, reporting, period, setPeriod, overview }) {
 
                 <div>
                     <h2 className="text-xl font-bold">
-                        الأداء المالي
+                        {t('الأداء المالي')}
                     </h2>
 
                     <p className="mt-1 text-xs text-muted">
-                        قيمة الحجوزات المستحقة للفترة
+                        {t('قيمة الحجوزات المستحقة للفترة')}
                     </p>
 
                     {reporting.data && <p className="mt-3 text-3xl font-extrabold text-forest">
@@ -63,19 +65,19 @@ function FinancialChart({ financial, reporting, period, setPeriod, overview }) {
                     onChange={(event) =>
                         setPeriod(Number(event.target.value))
                     }
-                    aria-label="الفترة المالية"
-                    className="rounded-control border border-line bg-surface px-3 py-2 text-sm text-muted"
+                    aria-label={t('الفترة المالية')}
+                    className="min-h-11 rounded-control border border-line bg-surface px-3 py-2 text-sm text-muted"
                 >
-                    <option value={12}>آخر 12 شهرًا</option>
-                    <option value={6}>آخر 6 أشهر</option>
-                    <option value={3}>آخر 3 أشهر</option>
+                    <option value={12}>{t('آخر 12 شهرًا')}</option>
+                    <option value={6}>{t('آخر 6 أشهر')}</option>
+                    <option value={3}>{t('آخر 3 أشهر')}</option>
                 </select>
 
             </div>
 
-            <SectionStatus request={reporting} loadingText="جارٍ تحميل الرسم المالي…" errorText="تعذّر تحميل الرسم المالي." />
+            <SectionStatus request={reporting} loadingText={t('جارٍ تحميل الرسم المالي…')} errorText={t('تعذّر تحميل الرسم المالي.')} />
             {reporting.data?.is_complete === false && (
-                <p role="alert" className="mt-3 text-sm">إجمالي الفترة جزئي. تعذّر تسعير بعض الحجوزات المؤهلة.</p>
+                <p role="alert" className="mt-3 text-sm">{t('إجمالي الفترة جزئي. تعذّر تسعير بعض الحجوزات المؤهلة.')}</p>
             )}
             {monthlyData && <div dir="ltr" className="mt-5 h-[240px] w-full">
 
@@ -105,7 +107,7 @@ function FinancialChart({ financial, reporting, period, setPeriod, overview }) {
 
                         <Tooltip
                             formatter={(value) =>
-                                `${formatCurrency(value)} د.أ`
+                                `${formatCurrency(value)} ${t('د.أ')}`
                             }
                         />
 
@@ -113,7 +115,7 @@ function FinancialChart({ financial, reporting, period, setPeriod, overview }) {
 
                         <Bar
                             dataKey="revenue"
-                            name="قيمة الحجوزات المستحقة"
+                            name={t('قيمة الحجوزات المستحقة')}
                             fill="#244D3B"
                             radius={[4, 4, 0, 0]}
                             maxBarSize={20}
@@ -122,7 +124,7 @@ function FinancialChart({ financial, reporting, period, setPeriod, overview }) {
 
                         <Bar
                             dataKey="teacherEarnings"
-                            name="مستحقات المعلمين"
+                            name={t('مستحقات المعلمين')}
                             fill="#DFCEAE"
                             radius={[4, 4, 0, 0]}
                             maxBarSize={20}
@@ -138,24 +140,24 @@ function FinancialChart({ financial, reporting, period, setPeriod, overview }) {
             <div className="mt-5 border-t border-line pt-4">
 
                 <p className="mb-3 text-xs text-muted">
-                    الملخص المالي الإجمالي
+                    {t('الملخص المالي الإجمالي')}
                 </p>
 
                 <SectionStatus
                     request={{ ...overview, error: overview.error || (overview.data && !financial) }}
-                    loadingText="جارٍ تحميل الملخص المالي…"
-                    errorText="تعذّر تحميل الملخص المالي."
+                    loadingText={t('جارٍ تحميل الملخص المالي…')}
+                    errorText={t('تعذّر تحميل الملخص المالي.')}
                 />
                 {financial?.earnings_is_complete === false && (
-                    <p role="alert" className="mb-3 text-sm">مستحقات الحجوزات جزئية. تعذّر تسعير بعض الحجوزات المؤهلة.</p>
+                    <p role="alert" className="mb-3 text-sm">{t('مستحقات الحجوزات جزئية. تعذّر تسعير بعض الحجوزات المؤهلة.')}</p>
                 )}
                 {financial && <div className="grid grid-cols-2 gap-4">
 
                     {summary.map((item) => (
-                        <div key={item.label}>
+                        <div key={t(item.label)}>
 
                             <p className="text-xs text-muted">
-                                {item.label}
+                                {t(item.label)}
                             </p>
 
                             <p className="mt-1 text-sm font-bold text-forest">

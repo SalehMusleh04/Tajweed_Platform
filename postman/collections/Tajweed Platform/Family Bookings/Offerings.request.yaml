@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/account/students/{{student_id}}/offerings"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Family workflow returns the expected response', () => {
+          pm.response.to.have.status(200);
+      });
+order: 3000

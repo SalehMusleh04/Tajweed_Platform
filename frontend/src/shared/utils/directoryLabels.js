@@ -12,10 +12,13 @@ const dateFormat = new Intl.DateTimeFormat('ar-JO', {
     numberingSystem: 'latn',
 })
 
+const englishDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'Asia/Amman' })
+
 export function personName(user, fallback) {
     return [user?.first_name, user?.last_name].filter(Boolean).join(' ') || fallback
 }
 
-export function formatDirectoryDate(value) {
-    return value && Number.isFinite(Date.parse(value)) ? dateFormat.format(new Date(value)) : '—'
+export function formatDirectoryDate(value, locale = 'ar') {
+    const formatter = locale === 'en' ? englishDate : dateFormat
+    return value && Number.isFinite(Date.parse(value)) ? formatter.format(new Date(value)) : '—'
 }

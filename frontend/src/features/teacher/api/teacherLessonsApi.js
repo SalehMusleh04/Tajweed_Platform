@@ -13,8 +13,15 @@ export async function getTeacherLesson(signal, id) {
     return data.data
 }
 
-export async function getTeacherTopics(signal) {
-    const { data } = await axiosClient.get('/api/teacher/topics', { signal })
+export async function getTeacherTopics(signal, level) {
+    if (!level) return null
+    const { data } = await axiosClient.get('/api/teacher/topics', { signal, params: { level } })
+    return data.data
+}
+
+export async function getTeacherCurriculumLessons(signal, topicId) {
+    if (!topicId) return null
+    const { data } = await axiosClient.get(`/api/teacher/topics/${topicId}/curriculum-lessons`, { signal })
     return data.data
 }
 

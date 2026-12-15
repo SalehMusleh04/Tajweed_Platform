@@ -1,3 +1,4 @@
+import { useLocale } from '../../../shared/i18n/locale'
 import {
     PieChart,
     Pie,
@@ -9,8 +10,9 @@ import {
 import { bookingStatuses } from '../utils/dashboardHelpers'
 
 function BookingStatusChart({ bookings }) {
+    const { t } = useLocale()
     const data = bookingStatuses.map((status) => ({
-        name: status.label,
+        name: t(status.label),
         value: bookings[`${status.key}_bookings`],
         color: status.color,
     }))
@@ -21,11 +23,11 @@ function BookingStatusChart({ bookings }) {
         <section className="min-w-0 rounded-card border border-line bg-surface p-5">
 
             <h2 className="text-xl font-bold">
-                حالات الحجوزات
+                {t('حالات الحجوزات')}
             </h2>
 
             <p className="mt-1 text-xs text-muted">
-                متابعة رحلة التعلم
+                {t('متابعة رحلة التعلم')}
             </p>
 
             <div className="relative mt-4 h-[190px]">
@@ -68,7 +70,7 @@ function BookingStatusChart({ bookings }) {
                     </span>
 
                     <span className="text-xs text-muted">
-                        إجمالي الحجوزات
+                        {t('إجمالي الحجوزات')}
                     </span>
 
                 </div>

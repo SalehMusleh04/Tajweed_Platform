@@ -25,4 +25,9 @@ class Topic extends Model
     {
         return $this->hasMany(Lesson::class, 'topic_id');
     }
+
+    public function curriculumLessons(): HasMany
+    {
+        return $this->hasMany(CurriculumLesson::class);
+    }
 }

@@ -80,7 +80,7 @@ class PublicAccountTest extends TestCase
         $this->getJson('/api/account/children', self::HEADERS)->assertForbidden();
     }
 
-    public function test_parent_can_create_and_list_only_their_own_child(): void
+    public function test_legacy_child_creation_is_blocked_and_existing_links_are_preserved(): void
     {
         $parent = User::factory()->create(['role' => 'parent', 'status' => 'active']);
         $other = User::factory()->create(['role' => 'parent', 'status' => 'active']);
@@ -89,24 +89,26 @@ class PublicAccountTest extends TestCase
 
         $this->postJson('/api/account/children', $payload, self::HEADERS)->assertUnauthorized();
         $this->actingAs($parent, 'web');
-        $this->postJson('/api/account/children', [...$payload, 'parent_id' => $other->id], self::HEADERS)
-            ->assertUnprocessable()->assertJsonValidationErrors('parent_id');
-        $this->postJson('/api/account/children', [...$payload, 'date_of_birth' => '2015-12-09'], self::HEADERS)
-            ->assertUnprocessable()->assertJsonValidationErrors('date_of_birth');
-
-        $childId = $this->postJson('/api/account/children', $payload, self::HEADERS)
-            ->assertCreated()->assertJsonPath('data.parent_id', $parent->id)->json('data.id');
+        $this->postJson('/api/account/children', $payload, self::HEADERS)->assertForbidden();
+        $parent->forceFill(['email_verified_at' => now(), 'verification_status' => 'approved'])->save();
+        $this->postJson('/api/account/children', $payload, self::HEADERS)->assertUnprocessable()
+            ->assertJsonValidationErrors(['email', 'password']);
+        $childId = User::factory()->create([
+            'role' => 'student', 'status' => 'active', 'parent_id' => $parent->id,
+            'email' => 'child@example.test', 'password' => 'Test-password-2026', 'date_of_birth' => '2016-12-09',
+        ])->id;
 
         $this->getJson('/api/account/children', self::HEADERS)
-            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $childId);
-        $this->actingAs($other, 'web')->getJson('/api/account/children', self::HEADERS)
             ->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($other, 'web')->getJson('/api/account/children', self::HEADERS)
+            ->assertForbidden();
 
         $this->app['auth']->forgetGuards();
         $this->postJson('/api/account/login', [
             'email' => 'child@example.test', 'password' => 'Test-password-2026',
-        ], self::HEADERS)->assertOk()->assertJsonPath('data.parent_id', $parent->id);
-        $this->getJson('/api/account/me', self::HEADERS)->assertOk()->assertJsonPath('data.id', $childId);
+        ], self::HEADERS)->assertForbidden();
+        $this->assertDatabaseHas('users', ['id' => $childId, 'email' => 'child@example.test', 'parent_id' => $parent->id]);
+        $this->actingAs(User::factory()->create(['role' => 'student', 'status' => 'active']), 'web');
         $this->getJson('/api/account/children', self::HEADERS)->assertForbidden();
         $this->postJson('/api/account/children', $payload, self::HEADERS)->assertForbidden();
         $this->postJson('/api/account/qualifications', ['qualifications' => 'Fixture'], self::HEADERS)->assertForbidden();
@@ -139,7 +141,13 @@ class PublicAccountTest extends TestCase
         $this->actingAs($teacher->refresh(), 'web')->getJson('/api/account/me', self::HEADERS)
             ->assertOk()->assertJsonPath('data.rejection_reason', 'Please add detail');
         $this->postJson('/api/account/qualifications', ['qualifications' => 'Updated submission'], self::HEADERS)
-            ->assertOk();
+            ->assertConflict();
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->postJson('/api/teacher/profile/documents', [
+            'kind' => 'identity',
+            'documents' => [\Illuminate\Http\UploadedFile::fake()->create('new.pdf', 5, 'application/pdf')],
+        ], self::HEADERS)->assertNoContent();
+        $this->postJson('/api/teacher/profile/documents/submit', [], self::HEADERS)->assertNoContent();
         $this->flushSession();
         $this->actingAs($admin, 'web')->patchJson("/api/admin/teachers/{$profileId}/approve", [], self::HEADERS)
             ->assertOk()->assertJsonPath('data.approval_status', 'approved');

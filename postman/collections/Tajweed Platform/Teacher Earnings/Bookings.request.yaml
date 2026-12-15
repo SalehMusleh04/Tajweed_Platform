@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/earnings/bookings?page=1"
+method: GET
+headers:
+  Origin: http://localhost:5173
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns paginated earnings with explicit pricing state', () => {
+          pm.response.to.have.status(200);
+          const { data, meta } = pm.response.json();
+          pm.expect(meta.current_page).to.equal(1);
+          pm.expect(data).to.be.an('array');
+          data.forEach(({ amounts }) => {
+              if (amounts !== null) pm.expect(amounts.revenue).to.match(/^\d+\.\d{3}$/);
+          });
+      });
+order: 2000

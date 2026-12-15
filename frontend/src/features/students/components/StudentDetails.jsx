@@ -1,3 +1,4 @@
+import { useLocale } from '../../../shared/i18n/locale'
 import { useRef, useState } from 'react'
 
 import useRequest from '../../../shared/api/useRequest'
@@ -8,6 +9,7 @@ import styles from '../../../shared/styles/AdminDirectory.module.css'
 import { getStudent, setStudentStatus } from '../api/studentsApi'
 
 export default function StudentDetails({ id, onClose, onUpdated, onConflict }) {
+    const { t, locale } = useLocale()
     const saving = useRef(false)
     const detail = useRequest(getStudent, id)
     const [confirming, setConfirming] = useState(false)
@@ -45,21 +47,21 @@ export default function StudentDetails({ id, onClose, onUpdated, onConflict }) {
         <ModalDialog title={personName(student, 'ملف الطالب')} subtitle={student?.email}
             closeLabel="إغلاق ملف الطالب" busy={busy} onClose={onClose}>
 
-            {detail.loading && <p role="status" className="py-6 text-muted">جارٍ تحميل ملف الطالب…</p>}
+            {detail.loading && <p role="status" className="py-6 text-muted">{t('جارٍ تحميل ملف الطالب…')}</p>}
             {detail.error && <p role="alert" className="py-6 text-danger">
-                تعذّر تحميل الملف. <button type="button" className="font-bold underline" onClick={detail.refetch}>إعادة المحاولة</button>
+                تعذّر تحميل الملف. <button type="button" className="font-bold underline" onClick={detail.refetch}>{t('إعادة المحاولة')}</button>
             </p>}
             {student && (
                 <div className="grid gap-5">
                     <dl className={styles.detailsGrid}>
-                        <div><dt>حالة الحساب</dt><dd><span className={styles.accountStatus} data-status={student.status}>
-                            {accountLabels[student.status] ?? 'غير متاحة'}</span></dd></div>
-                        <div><dt>تاريخ التسجيل</dt><dd>{formatDirectoryDate(student.created_at)}</dd></div>
-                        <div><dt>حجوزات الطالب</dt><dd>{student.student_bookings_count ?? '—'}</dd></div>
-                        <div><dt>اشتراكات باسم الطالب</dt><dd>{student.subscriptions_count ?? '—'}</dd></div>
+                        <div><dt>{t('حالة الحساب')}</dt><dd><span className={styles.accountStatus} data-status={student.status}>
+                            {t(accountLabels[student.status] ?? 'غير متاحة')}</span></dd></div>
+                        <div><dt>{t('تاريخ التسجيل')}</dt><dd>{formatDirectoryDate(student.created_at, locale)}</dd></div>
+                        <div><dt>{t('حجوزات الطالب')}</dt><dd>{student.student_bookings_count ?? '—'}</dd></div>
+                        <div><dt>{t('اشتراكات باسم الطالب')}</dt><dd>{student.subscriptions_count ?? '—'}</dd></div>
                     </dl>
                     <section className={styles.detailsText}>
-                        <h3>ولي الأمر</h3>
+                        <h3>{t('ولي الأمر')}</h3>
                         {student.parent ? <>
                             <p>{personName(student.parent, 'ولي الأمر')}</p>
                             <bdi className="wrap-anywhere text-sm text-muted">{student.parent.email}</bdi>
@@ -83,7 +85,7 @@ export default function StudentDetails({ id, onClose, onUpdated, onConflict }) {
                                     {busy ? 'جارٍ تحديث الحساب…' : `${confirming ? 'تأكيد ' : ''}${suspending ? 'إيقاف الحساب' : 'تفعيل الحساب'}`}
                                 </button>
                                 {confirming && <button type="button" disabled={busy} className={styles.secondary}
-                                    onClick={() => setConfirming(false)}>إلغاء</button>}
+                                    onClick={() => setConfirming(false)}>{t('إلغاء')}</button>}
                             </div>
                         </section>
                     )}

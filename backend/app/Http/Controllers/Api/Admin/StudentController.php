@@ -69,13 +69,13 @@ class StudentController extends Controller
         ];
 
         if (!isset($filters['per_page']) && !isset($filters['page'])) {
-            return response()->json(['data' => $query->get($columns)]);
+            return response()->json(['data' => $query->orderByDesc('id')->get($columns)]);
         }
 
         $counts = $students->selectRaw('status, COUNT(*) AS total, COUNT(parent_id) AS linked')
             ->groupBy('status')->get();
         $statuses = $counts->pluck('total', 'status');
-        $results = $query->latest()->orderByDesc('id')->paginate($filters['per_page'] ?? 10, $columns);
+        $results = $query->orderByDesc('id')->paginate($filters['per_page'] ?? 10, $columns);
 
         return response()->json([
             'data' => $results->items(),

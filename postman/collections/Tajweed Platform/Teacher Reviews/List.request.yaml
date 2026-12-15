@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/reviews?sort=newest&page=1"
+method: GET
+headers:
+  Origin: http://localhost:5173
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns teacher reviews and rating distribution', () => {
+          pm.response.to.have.status(200);
+          const { data, summary, meta } = pm.response.json();
+          pm.expect(data).to.be.an('array');
+          pm.expect(summary.distribution.map(row => row.rating)).to.eql([1, 2, 3, 4, 5]);
+          pm.expect(meta.current_page).to.equal(1);
+      });
+order: 1000

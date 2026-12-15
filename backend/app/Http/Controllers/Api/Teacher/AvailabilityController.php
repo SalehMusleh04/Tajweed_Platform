@@ -22,7 +22,7 @@ class AvailabilityController extends Controller
 
         return response()->json([
             'data' => $this->weeklyPeriods($teacher)
-                ->orderBy('day_of_week')->orderBy('start_time')->orderBy('id')
+                ->orderByDesc('id')
                 ->get(self::FIELDS),
             'meta' => ['timezone' => $teacher->timezone],
         ]);

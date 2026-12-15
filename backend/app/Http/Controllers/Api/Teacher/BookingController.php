@@ -42,7 +42,7 @@ class BookingController extends Controller
                     ->orWhereLike('last_name', "%{$term}%"))
                 ->orWhereHas('lesson', fn (Builder $lesson) => $lesson->whereLike('title', "%{$term}%")));
         }
-        $page = $query->orderByDesc('starts_at')->orderByDesc('id')
+        $page = $query->orderByDesc('id')
             ->paginate(10, self::FIELDS, 'page', $filters['page'] ?? 1);
 
         return response()->json([
@@ -61,6 +61,11 @@ class BookingController extends Controller
         $record = $this->ownedBookings($request)->findOrFail($booking);
         $fields = $request->validate(['reason' => 'required|string|max:1000', 'responsible_party' => 'prohibited']);
         return $this->detail($this->bookingService->cancel($record, $request->user()->id, 'teacher', $fields['reason']));
+    }
+
+    public function confirm(Request $request, string $booking): JsonResponse
+    {
+        return $this->detail($this->bookingService->confirm($this->ownedBookings($request)->findOrFail($booking)));
     }
 
     public function meeting(Request $request, string $booking): JsonResponse
@@ -107,6 +112,7 @@ class BookingController extends Controller
             ...$this->summary($booking->load(self::RELATIONS)),
             ...$booking->only(['meeting_url', 'teacher_confirmed_at', 'cancellation_reason', 'no_show_party']),
             'actions' => [
+                'confirm' => $booking->status === 'reserved' && $booking->starts_at->gt($now),
                 'cancel' => in_array($booking->status, ['reserved', 'confirmed'], true) && $booking->starts_at->gt($now),
                 'meeting' => $confirmed && $booking->ends_at->gt($now),
                 'finish' => $confirmed && $booking->ends_at->lte($now),

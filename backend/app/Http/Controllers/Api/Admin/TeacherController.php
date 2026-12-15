@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Admin\Teacher\IndexTeacherRequest;
 use App\Http\Requests\Api\Admin\Teacher\RejectTeacherRequest;
 use App\Models\TeacherProfile;
+use App\Services\TeacherDocuments;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TeacherController extends Controller
 {
@@ -46,7 +49,7 @@ class TeacherController extends Controller
             });
         }
 
-        $teachers = $query->latest()->orderByDesc('id')->paginate($filters['per_page'] ?? 10);
+        $teachers = $query->orderByDesc('id')->paginate($filters['per_page'] ?? 10);
 
         return response()->json([
             'data' => $teachers->items(),
@@ -66,9 +69,14 @@ class TeacherController extends Controller
         ]);
     }
 
-    public function show(TeacherProfile $teacher): JsonResponse
+    public function show(TeacherProfile $teacher, TeacherDocuments $documents): JsonResponse
     {
-        return response()->json(['data' => $teacher->load('user')]);
+        return response()->json(['data' => $teacher->load('user')->toArray() + ['documents' => $documents->list($teacher)]]);
+    }
+
+    public function document(TeacherProfile $teacher, string $kind, int $index, TeacherDocuments $documents): StreamedResponse
+    {
+        return $documents->download($teacher, $kind, $index);
     }
 
     public function approve(TeacherProfile $teacher): JsonResponse
@@ -80,19 +88,34 @@ class TeacherController extends Controller
         ], 'Teacher approved successfully.');
     }
 
-    public function reject(RejectTeacherRequest $request, TeacherProfile $teacher): JsonResponse
+    public function reject(RejectTeacherRequest $request, TeacherProfile $teacher, TeacherDocuments $documents): JsonResponse
     {
-        return $this->review($teacher, [
-            'approval_status' => 'rejected',
-            'approved_at' => null,
-            'rejection_reason' => $request->validated('rejection_reason'),
-        ], 'Teacher reject successfully');
+        $removed = DB::transaction(function () use ($request, $teacher, $documents) {
+            $profile = TeacherProfile::query()->lockForUpdate()->findOrFail($teacher->id);
+            abort_unless($profile->approval_status === 'pending', 409, 'Only pending teachers can be rejected.');
+            $paths = $documents->discardSubmitted($profile);
+            $profile->approval_status = 'rejected';
+            $profile->approved_at = null;
+            $profile->rejection_reason = $request->validated('rejection_reason');
+            $profile->save();
+
+            return $paths;
+        });
+        $documents->deleteManaged($teacher->user_id, $removed);
+
+        return response()->json(['message' => 'Teacher rejected successfully.', 'data' => $teacher->refresh()]);
     }
 
     private function review(TeacherProfile $teacher, array $changes, string $message): JsonResponse
     {
-        $updated = TeacherProfile::whereKey($teacher->id)
-            ->where('approval_status', 'pending')->update($changes);
+        $updated = DB::transaction(function () use ($teacher, $changes) {
+            $profile = TeacherProfile::query()->lockForUpdate()->findOrFail($teacher->id);
+            if ($profile->approval_status !== 'pending') {
+                return false;
+            }
+            $profile->forceFill($changes)->save();
+            return true;
+        });
 
         if (!$updated) {
             $decision = $changes['approval_status'];

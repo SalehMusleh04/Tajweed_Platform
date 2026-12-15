@@ -1,3 +1,4 @@
+import { useLocale } from '../../../shared/i18n/locale'
 import {
     CalendarDays,
     ChevronLeft,
@@ -9,6 +10,7 @@ import DailySchedule from './DailySchedule'
 import SectionStatus from './SectionStatus'
 
 function BookingCalendar({ selectedDate, setSelectedDate, calendar, schedule, scheduleContent }) {
+    const { t, locale } = useLocale()
     const month = new Date(`${selectedDate}T12:00:00`)
 
     const year = month.getFullYear()
@@ -32,7 +34,7 @@ function BookingCalendar({ selectedDate, setSelectedDate, calendar, schedule, sc
         setSelectedDate(dateKey(next.getFullYear(), next.getMonth(), 1))
     }
 
-    const monthTitle = month.toLocaleDateString('ar-JO', {
+    const monthTitle = month.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ar-JO', {
         month: 'long',
         year: 'numeric',
         calendar: 'gregory',
@@ -45,7 +47,7 @@ function BookingCalendar({ selectedDate, setSelectedDate, calendar, schedule, sc
             <div className="flex items-center justify-between">
 
                 <h2 className="text-xl font-bold">
-                    تقويم الحجوزات
+                    {t('تقويم الحجوزات')}
                 </h2>
 
                 <CalendarDays size={22} className="text-sand" />
@@ -63,30 +65,30 @@ function BookingCalendar({ selectedDate, setSelectedDate, calendar, schedule, sc
                     <button
                         type="button"
                         onClick={() => changeMonth(-1)}
-                        aria-label="الشهر السابق"
-                        className="rounded-lg p-2 hover:bg-sidebar-active"
+                        aria-label={t('الشهر السابق')}
+                        className="rounded-lg p-3 hover:bg-sidebar-active focus-visible:outline-sand"
                     >
-                        <ChevronRight size={18} />
+                        <ChevronRight size={18} className="ltr:rotate-180" />
                     </button>
 
                     <button
                         type="button"
                         onClick={() => changeMonth(1)}
-                        aria-label="الشهر التالي"
-                        className="rounded-lg p-2 hover:bg-sidebar-active"
+                        aria-label={t('الشهر التالي')}
+                        className="rounded-lg p-3 hover:bg-sidebar-active focus-visible:outline-sand"
                     >
-                        <ChevronLeft size={18} />
+                        <ChevronLeft size={18} className="ltr:rotate-180" />
                     </button>
 
                 </div>
 
             </div>
 
-            <SectionStatus request={calendar} loadingText="جارٍ تحميل التقويم…" errorText="تعذّر تحميل مؤشرات التقويم." />
+            <SectionStatus request={calendar} loadingText={t('جارٍ تحميل التقويم…')} errorText={t('تعذّر تحميل مؤشرات التقويم.')} />
 
             <div className="grid grid-cols-7 gap-1 text-center">
 
-                {['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'].map((day) => (
+                {(locale === 'en' ? ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] : ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']).map((day) => (
                     <span
                         key={day}
                         className="py-2 text-xs text-sidebar-text"
@@ -111,9 +113,9 @@ function BookingCalendar({ selectedDate, setSelectedDate, calendar, schedule, sc
                             key={date}
                             type="button"
                             onClick={() => setSelectedDate(date)}
-                            aria-label={calendar.data ? `${date}، ${count} حجوزات` : date}
+                            aria-label={calendar.data ? `${date} · ${count} ${t('حجوزات')}` : date}
                             aria-pressed={isSelected}
-                            className={`relative flex h-9 items-center justify-center rounded-lg text-sm font-bold transition-colors ${
+                            className={`relative flex h-10 focus-visible:outline-sand items-center justify-center rounded-lg text-sm font-bold transition-colors ${
                                 isSelected
                                     ? 'bg-sand text-forest'
                                     : 'hover:bg-sidebar-active'

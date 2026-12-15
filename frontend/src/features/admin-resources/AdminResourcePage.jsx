@@ -1,6 +1,7 @@
+import { useLocale } from '../../shared/i18n/locale'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleCheck, Plus, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, Plus, Search } from 'lucide-react'
 
 import useRequest from '../../shared/api/useRequest'
 import styles from '../../shared/styles/AdminDirectory.module.css'
@@ -26,6 +27,7 @@ function searchRows(rows, config, search) {
 }
 
 export default function AdminResourcePage({ resource }) {
+    const { t } = useLocale()
     const config = resourcePages[resource]
     const Icon = config.icon
     const [params, setParams] = useSearchParams()
@@ -69,7 +71,8 @@ export default function AdminResourcePage({ resource }) {
     }
 
     function changed(message) {
-        close()
+        if (creating) update({ action: '', page: '' })
+        else close()
         request.refetch()
         setNotice(message)
     }
@@ -80,21 +83,21 @@ export default function AdminResourcePage({ resource }) {
                 <div className={styles.heading}>
                     <div className={styles.headingIcon}><Icon size={26} strokeWidth={1.7} aria-hidden="true" /></div>
                     <div>
-                        <h1 className="text-3xl font-extrabold text-forest">{config.title}</h1>
-                        <p className="mt-1 text-sm text-muted">{config.description}</p>
+                        <h1 className="text-3xl font-extrabold text-forest">{t(config.title)}</h1>
+                        <p className="mt-1 text-sm text-muted">{t(config.description)}</p>
                     </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    {config.link && <Link className={styles.secondary} to={config.link[0]}>{config.link[1]}</Link>}
+                    {config.link && <Link className={styles.secondary} to={config.link[0]}>{t(config.link[1])}</Link>}
                     {config.editor && <button type="button" className={styles.primary}
-                        onClick={() => update({ action: 'create' })}><Plus size={17} aria-hidden="true" />إضافة {config.editor.item}</button>}
+                        onClick={() => update({ action: 'create' })}><Plus size={17} aria-hidden="true" />{t('إضافة ' + config.editor.item)}</button>}
                 </div>
             </header>
 
             {list?.totals && <div className={styles.metrics}>
                 {list.totals.map(([label, value]) => <div className={styles.metric} key={label}>
                     <span className="grid min-w-0 gap-1">
-                        <span className="text-sm font-bold">{label}</span>
+                        <span className="text-sm font-bold">{t(label)}</span>
                         <strong className="wrap-anywhere text-lg"><bdi>{value}</bdi></strong>
                     </span>
                 </div>)}
@@ -104,8 +107,8 @@ export default function AdminResourcePage({ resource }) {
             <section className={styles.directory} aria-labelledby="resource-list-title" aria-busy={request.loading}>
                 <div className={styles.directoryHead}>
                     <div className="flex flex-wrap items-center gap-3">
-                        <h2 id="resource-list-title" className="text-xl font-extrabold text-forest">السجلّات</h2>
-                        {list && <span className="rounded-full bg-soft-surface px-3 py-1 text-xs font-bold text-forest">{rows.length} نتيجة</span>}
+                        <h2 id="resource-list-title" className="text-xl font-extrabold text-forest">{t('السجلّات')}</h2>
+                        {list && <span className="rounded-full bg-soft-surface px-3 py-1 text-xs font-bold text-forest">{rows.length} {t('نتيجة')}</span>}
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <form key={search} className={styles.search + ' min-w-[min(100%,18rem)] flex-1'} onSubmit={(event) => {
@@ -113,14 +116,14 @@ export default function AdminResourcePage({ resource }) {
                             update({ search: new FormData(event.currentTarget).get('search').trim() })
                         }}>
                             <Search size={18} aria-hidden="true" />
-                            <input type="search" name="search" aria-label={config.search} placeholder={config.search}
+                            <input type="search" name="search" aria-label={t(config.search)} placeholder={t(config.search)}
                                 defaultValue={search} maxLength={255} />
-                            <button type="submit" className={styles.secondary}>بحث</button>
+                            <button type="submit" className={styles.secondary}>{t('بحث')}</button>
                         </form>
                         {config.filters?.map((item) => (
                             item.type === 'date' ? (
                                 <label key={item.name} className="flex items-center gap-2 text-xs text-muted">
-                                    {item.label}
+                                    {t(item.label)}
                                     <input className={styles.select} type="date" value={query.get(item.name) ?? ''}
                                         min={item.name === 'date_to' ? query.get('date_from') ?? undefined : undefined}
                                         max={item.name === 'date_from' ? query.get('date_to') ?? undefined : undefined}
@@ -130,27 +133,27 @@ export default function AdminResourcePage({ resource }) {
                                         }} />
                                 </label>
                             ) : (
-                                <select key={item.name} className={styles.select} aria-label={item.label}
+                                <select key={item.name} className={styles.select} aria-label={t(item.label)}
                                     value={query.get(item.name) ?? ''} onChange={(event) => update({ [item.name]: event.target.value })}>
-                                    <option value="">كل الخيارات — {item.label}</option>
-                                    {item.options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                    <option value="">{t('كل الخيارات')} — {t(item.label)}</option>
+                                    {item.options.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
                                 </select>
                             )
                         ))}
-                        {(search || query.size > 0) && <button type="button" className={styles.clear} onClick={() => setParams({})}>مسح الفلاتر</button>}
+                        {(search || query.size > 0) && <button type="button" className={styles.clear} onClick={() => setParams({})}>{t('مسح الفلاتر')}</button>}
                     </div>
                 </div>
 
                 {notice && <p role="status" className={styles.notice}><CircleCheck size={18} aria-hidden="true" />{notice}</p>}
-                {request.loading && <p role="status" className={styles.empty}>جارٍ تحميل البيانات…</p>}
+                {request.loading && <p role="status" className={styles.empty}>{t('جارٍ تحميل البيانات…')}</p>}
                 {request.error && <p role="alert" className={styles.empty}>
-                    تعذّر تحميل البيانات. <button type="button" className="font-bold underline" onClick={request.refetch}>إعادة المحاولة</button>
+                    تعذّر تحميل البيانات. <button type="button" className="font-bold underline" onClick={request.refetch}>{t('إعادة المحاولة')}</button>
                 </p>}
-                {list && !rows.length && <p className={styles.empty}>لا توجد نتائج مطابقة.</p>}
+                {list && !rows.length && <p className={styles.empty}>{t('لا توجد نتائج مطابقة.')}</p>}
                 {!!visible.length && <table className={styles.table}>
                     <thead><tr>
-                        {config.columns.map(([label]) => <th key={label} scope="col">{label}</th>)}
-                        <th scope="col">الإجراء</th>
+                        {config.columns.map(([label]) => <th key={label} scope="col">{t(label)}</th>)}
+                        <th scope="col">{t('الإجراء')}</th>
                     </tr></thead>
                     <tbody>
                         {visible.map((row) => {
@@ -161,28 +164,28 @@ export default function AdminResourcePage({ resource }) {
                                     const value = readValue(row, key) ?? '—'
                                     const isStatus = label === 'الحالة' || label === 'الحالة المسجّلة'
                                     const tone = row.status ? badgeTones[row.status] : row.is_active ? 'approved' : undefined
-                                    return <td key={label} data-label={column ? label : undefined}
+                                    return <td key={label} data-label={column ? t(label) : undefined}
                                         className={column ? 'wrap-anywhere' : styles.identity + ' wrap-anywhere font-bold text-forest'}>
-                                        {isStatus ? <span className={styles.badge} data-status={tone}>{value}</span> : value}
+                                        {isStatus ? <span className={styles.badge} data-status={tone}>{t(value)}</span> : value}
                                     </td>
                                 })}
                                 <td className={styles.actionCell}>
-                                    <button type="button" aria-label={'تفاصيل ' + name} className={styles.rowAction}
-                                        onClick={() => setSelected(id)}>التفاصيل <ArrowDownLeft size={15} aria-hidden="true" /></button>
+                                    <button type="button" aria-label={t('التفاصيل') + ' ' + name} className={styles.rowAction}
+                                        onClick={() => setSelected(id)}>{t('التفاصيل')}</button>
                                 </td>
                             </tr>
                         })}
                     </tbody>
                 </table>}
 
-                {pages > 1 && <nav className={styles.pagination} aria-label="صفحات السجلّات">
-                    <span className="text-sm text-muted">الصفحة {page} من {pages}</span>
+                {pages > 1 && <nav className={styles.pagination} aria-label={t('صفحات السجلّات')}>
+                    <span className="text-sm text-muted">{t('الصفحة')} {page} {t('من')} {pages}</span>
                     <div className="flex gap-2">
                         <button type="button" className={styles.secondary} disabled={page <= 1} onClick={() => update({ page: page - 1 })}>
-                            <ChevronRight size={16} aria-hidden="true" /> السابق
+                            <ChevronRight size={16} className="ltr:rotate-180" aria-hidden="true" /> {t('السابق')}
                         </button>
                         <button type="button" className={styles.secondary} disabled={page >= pages} onClick={() => update({ page: page + 1 })}>
-                            التالي <ChevronLeft size={16} aria-hidden="true" />
+                            {t('التالي')} <ChevronLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
                         </button>
                     </div>
                 </nav>}

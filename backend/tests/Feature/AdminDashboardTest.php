@@ -17,6 +17,27 @@ class AdminDashboardTest extends TestCase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
     }
 
+    public function test_dashboard_lists_put_new_additions_first_before_pagination(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'status' => 'active']), 'web');
+        $topic = [
+            'name' => 'الموضوع الأول', 'level' => 'تأسيسي', 'created_at' => now()->subDay(),
+        ];
+        $oldTopic = DB::table('topics')->insertGetId($topic);
+        $newTopic = DB::table('topics')->insertGetId([
+            ...$topic, 'name' => 'الموضوع الجديد', 'created_at' => now()->subDays(2),
+        ]);
+        $this->getJson('/api/admin/topics')->assertOk()
+            ->assertJsonPath('data.0.id', $newTopic)->assertJsonPath('data.1.id', $oldTopic);
+
+        $oldStudent = User::factory()->create(['role' => 'student', 'status' => 'active']);
+        $newStudent = User::factory()->create(['role' => 'student', 'status' => 'active']);
+        $this->getJson('/api/admin/students?page=1&per_page=1')->assertOk()
+            ->assertJsonPath('data.0.id', $newStudent->id);
+        $this->getJson('/api/admin/students?page=2&per_page=1')->assertOk()
+            ->assertJsonPath('data.0.id', $oldStudent->id);
+    }
+
     public function test_overview_endpoints_require_an_active_admin(): void
     {
         $paths = [

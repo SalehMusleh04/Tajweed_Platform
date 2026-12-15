@@ -1,3 +1,4 @@
+import { useLocale } from '../../../../shared/i18n/locale'
 import { Link, useLocation } from 'react-router-dom'
 
 import {
@@ -7,13 +8,14 @@ import {
     ChevronLeft,
     ChevronDown,
     Search,
-    Bell,
     UserRound,
     LogOut,
+    Languages,
 } from 'lucide-react'
 
 import { navigationGroups as adminNavigation } from '../Sidebar/sidebarNav'
 import styles from './Header.module.css'
+import NotificationBell from './NotificationBell'
 
 function HeaderComponent({
     collapsed = false,
@@ -31,6 +33,7 @@ function HeaderComponent({
     profilePath,
 }) {
     const { pathname } = useLocation()
+    const { locale, setLocale, t } = useLocale()
 
     const navigationItems = navigationGroups.flatMap(
         (group) => group.items
@@ -72,7 +75,7 @@ function HeaderComponent({
                     type="button"
                     className={`${styles.iconButton} flex lg:hidden`}
                     onClick={onOpenMobile}
-                    aria-label="فتح القائمة"
+                    aria-label={t('فتح القائمة')}
                     aria-haspopup="dialog"
                 >
                     <Menu size={22} />
@@ -80,13 +83,13 @@ function HeaderComponent({
 
                 <nav
                     className={styles.breadcrumb}
-                    aria-label="مسار الصفحة"
+                    aria-label={t('مسار الصفحة')}
                 >
                     <Link
                         to={basePath}
                         className={styles.homeLink}
                     >
-                        الرئيسية
+                        {t('الرئيسية')}
                     </Link>
 
                     <ChevronLeft
@@ -98,7 +101,7 @@ function HeaderComponent({
                         className={styles.currentPage}
                         aria-current="page"
                     >
-                        {pageTitle}
+                        {t(pageTitle)}
                     </span>
                 </nav>
 
@@ -120,15 +123,9 @@ function HeaderComponent({
 
             <div className={styles.endSection}>
 
-                <button
-                    type="button"
-                    className={`${styles.iconButton} ${styles.notificationButton}`}
-                    aria-label="الإشعارات"
-                    title="الإشعارات غير متاحة حاليًا"
-                    disabled
-                >
-                    <Bell size={21} strokeWidth={1.8} />
-                </button>
+                <button type="button" className={styles.iconButton} aria-label={locale === 'ar' ? 'English' : 'العربية'}
+                    onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}><Languages size={20} /></button>
+                <NotificationBell basePath={basePath} />
 
                 <div className={styles.separator} />
 
@@ -136,7 +133,7 @@ function HeaderComponent({
 
                     <summary
                         className={styles.profileTrigger}
-                        aria-label="قائمة الحساب"
+                        aria-label={t('قائمة الحساب')}
                     >
 
                         <div className={styles.avatar}>
@@ -155,11 +152,11 @@ function HeaderComponent({
                             <span className={styles.adminName}>
                                 {account
                                     ? `${account.first_name} ${account.last_name}`
-                                    : accountTitle}
+                                    : t(accountTitle)}
                             </span>
 
                             <span className={styles.adminRole}>
-                                {roleTitle}
+                                {t(roleTitle)}
                             </span>
 
                         </div>
@@ -174,9 +171,9 @@ function HeaderComponent({
                     <div className={styles.dropdown}>
 
                         <div className={styles.dropdownHeader}>
-                            <span>{accountTitle}</span>
+                            <span>{t(accountTitle)}</span>
                             <small>
-                                {account?.email || roleTitle}
+                                {account?.email || t(roleTitle)}
                             </small>
                         </div>
 
@@ -184,7 +181,7 @@ function HeaderComponent({
                             <Link to={profilePath} className={styles.logoutButton}
                                 onClick={(event) => { event.currentTarget.closest('details').open = false }}>
                                 <UserRound size={18} />
-                                <span>الملف الشخصي</span>
+                                <span>{t('الملف الشخصي')}</span>
                             </Link>
                         )}
 
@@ -200,7 +197,7 @@ function HeaderComponent({
                             }}
                         >
                             <LogOut size={18} />
-                            <span>تسجيل الخروج</span>
+                            <span>{t('تسجيل الخروج')}</span>
                         </button>
 
                     </div>

@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/profile/personal"
+method: PATCH
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+body:
+  type: json
+  content: |
+    {"first_name":"عمر","last_name":"علي"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the expected profile response', () => {
+          pm.response.to.have.status(204);
+      });
+order: 2000

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +11,7 @@ class Lesson extends Model
 {
     protected $fillable = [
         'topic_id',
+        'curriculum_lesson_id',
         'title',
         'description',
         'duration_minutes',
@@ -38,5 +40,16 @@ class Lesson extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'lesson_id');
+    }
+
+    public function curriculumLesson(): BelongsTo
+    {
+        return $this->belongsTo(CurriculumLesson::class);
+    }
+
+    public function scopeWithActiveCurriculum(Builder $query): Builder
+    {
+        return $query->whereRelation('curriculumLesson', 'is_active', true)
+            ->whereRelation('topic', 'is_active', true);
     }
 }

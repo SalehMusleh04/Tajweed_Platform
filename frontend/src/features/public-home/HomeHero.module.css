@@ -1,0 +1,180 @@
+.shell {
+    inline-size: min(calc(100% - 2 * clamp(1rem, 3vw, 2rem)), 80rem);
+    margin: clamp(1rem, 2.5vw, 2rem) auto;
+    padding: clamp(.85rem, 2.2vw, 1.75rem);
+    border-radius: 1.5rem;
+    background: var(--color-soft-surface);
+}
+
+.deck { display: grid; touch-action: pan-y pinch-zoom; }
+
+.panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1rem, 2.75vw, 2.75rem);
+    align-items: center;
+    min-block-size: clamp(23rem, 30vw, 25.75rem);
+}
+
+.deck .panel {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+}
+
+.deck .panel[data-active="true"] {
+    visibility: visible;
+    opacity: 1;
+    animation: reveal 220ms ease-out;
+}
+
+@keyframes reveal { from { opacity: .55; } }
+
+.copy {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: .9rem;
+    min-inline-size: 0;
+    padding: clamp(.5rem, 1.7vw, 1.5rem);
+    text-align: start;
+}
+
+.copy > * { margin: 0; }
+.copy h1 {
+    max-inline-size: 100%;
+    color: var(--color-forest);
+    font-size: clamp(2.1rem, 4.15vw, 3.8rem);
+    line-height: 1.14;
+    font-weight: 800;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+}
+
+.copy .greeting {
+    font-size: clamp(1.75rem, 3.6vw, 3.5rem);
+    white-space: nowrap;
+    text-wrap: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.copy .mediumGreeting { font-size: clamp(1.55rem, 3.1vw, 2.9rem); }
+.copy .longGreeting { font-size: clamp(1.35rem, 2.65vw, 2.4rem); }
+
+.eyebrow, .note, .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .875rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.eyebrow svg, .note svg, .badge svg, .actions svg { flex: none; }
+.eyebrow {
+    padding: .3rem .65rem;
+    border-radius: var(--radius-control);
+    background: var(--color-ivory);
+}
+
+.description {
+    max-inline-size: 31rem;
+    color: var(--color-heading);
+    font-size: clamp(1rem, 1.45vw, 1.125rem);
+    line-height: 1.65;
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+
+.primary, .secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-block-size: 3rem;
+    padding: .55rem .9rem;
+    border: 1px solid var(--color-forest);
+    border-radius: var(--radius-control);
+    font-weight: 800;
+    text-align: center;
+    transition: background-color 160ms ease;
+}
+
+.primary { background: var(--color-forest); color: var(--color-surface); }
+.primary:hover { background: var(--color-forest-hover); color: var(--color-surface); }
+.secondary { color: var(--color-forest); }
+.secondary:hover { background: var(--color-ivory); }
+.note { color: var(--color-forest); }
+
+.visual {
+    position: relative;
+    isolation: isolate;
+    align-self: stretch;
+    overflow: hidden;
+    min-inline-size: 0;
+    border-radius: var(--radius-card);
+    background: var(--color-forest);
+}
+
+.learningImage {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+}
+
+.learningCrop { object-position: center 63%; }
+.trialCrop { object-position: center 54%; }
+.journeyCrop { object-position: center 73%; }
+
+.badge {
+    position: absolute;
+    inset-block-start: .75rem;
+    inset-inline-start: .75rem;
+    padding: .4rem .6rem;
+    border-radius: var(--radius-control);
+    background: var(--color-ivory);
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .125rem;
+    margin-block-start: .4rem;
+}
+
+.controls button {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: var(--radius-control);
+}
+
+.controls button:hover { background: var(--color-ivory); }
+.dot span {
+    inline-size: .5rem;
+    block-size: .5rem;
+    border: 1px solid var(--color-forest);
+    border-radius: 999px;
+}
+
+.dot[aria-current="true"] span {
+    inline-size: 1rem;
+    background: var(--color-forest);
+}
+
+@media (max-width: 46rem) {
+    .panel { grid-template-columns: minmax(0, 1fr); min-block-size: 0; }
+    .copy { padding: .25rem; gap: .7rem; }
+    .visual { inline-size: 100%; align-self: start; aspect-ratio: 5 / 4; }
+    .controls { margin-block-start: .25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deck .panel[data-active="true"] { animation: none; }
+    .primary, .secondary { transition: none; }
+}

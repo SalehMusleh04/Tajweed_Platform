@@ -3,9 +3,11 @@ import { Outlet, useOutletContext } from 'react-router-dom'
 
 import Sidebar from './components/Sidebar/SidebarComponent'
 import HeaderComponent from './components/Header/HeaderComponent'
+import { useLocale } from '../../shared/i18n/locale'
 
 function AdminLayout({ sidebarProps, headerProps } = {}) {
     const session = useOutletContext()
+    const { t } = useLocale()
     const { admin, signOut, logoutError, loggingOut } = session
     const [collapsed, setCollapsed] = useState(false)
 
@@ -42,11 +44,15 @@ function AdminLayout({ sidebarProps, headerProps } = {}) {
 
     return (
         <div className="flex min-h-dvh bg-ivory">
+            <a href="#dashboard-content" className="sr-only z-50 rounded-control bg-surface px-4 py-2 font-bold text-forest focus:not-sr-only focus:fixed focus:start-4 focus:top-4">
+                {t('انتقل إلى المحتوى')}
+            </a>
 
             <div className="sticky top-0 hidden shrink-0 self-start lg:block">
 
                 <Sidebar
                     {...sidebarProps}
+                    canReviewSafetyReports={admin?.can_review_safety_reports}
                     collapsed={collapsed}
                     onLogout={handleLogout}
                 />
@@ -55,7 +61,7 @@ function AdminLayout({ sidebarProps, headerProps } = {}) {
 
             <dialog
                 ref={mobileDialog}
-                aria-label="قائمة التنقل"
+                aria-label={t('قائمة التنقل')}
                 className="fixed inset-y-0 start-0 end-auto m-0 h-dvh max-h-none w-[248px] max-w-[85vw] border-0 bg-transparent p-0 backdrop:bg-black/40"
                 onClick={(event) => {
                     if (event.target === event.currentTarget) {
@@ -66,6 +72,7 @@ function AdminLayout({ sidebarProps, headerProps } = {}) {
 
                 <Sidebar
                     {...sidebarProps}
+                    canReviewSafetyReports={admin?.can_review_safety_reports}
                     onClose={closeMobileSidebar}
                     onNavigate={closeMobileSidebar}
                     onLogout={handleLogout}
@@ -84,7 +91,7 @@ function AdminLayout({ sidebarProps, headerProps } = {}) {
                     onLogout={handleLogout}
                 />
 
-                <main className="p-4 md:p-6">
+                <main id="dashboard-content" tabIndex={-1} className="p-4 md:p-6">
                     {logoutError && <p role="alert" className="mb-4">تعذّر تسجيل الخروج. حاول مرة أخرى.</p>}
                     <Outlet context={session} />
                 </main>

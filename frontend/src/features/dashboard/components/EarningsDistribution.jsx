@@ -1,6 +1,8 @@
+import { useLocale } from '../../../shared/i18n/locale'
 import { formatCurrency } from '../utils/dashboardHelpers'
 
 function EarningsDistribution({ financial }) {
+    const { t } = useLocale()
     const teacherAmount = Number(
         financial.total_teacher_earnings
     )
@@ -25,17 +27,17 @@ function EarningsDistribution({ financial }) {
             <div className="flex flex-wrap items-center justify-between gap-3">
 
                 <h2 className="text-lg font-bold">
-                    توزيع المستحقات
+                    {t('توزيع المستحقات')}
                 </h2>
 
                 <span className="text-xs text-muted">
-                    من قيمة الحجوزات المستحقة {formatCurrency(total)} د.أ
+                    {t('من قيمة الحجوزات المستحقة')} {formatCurrency(total)} د.أ
                 </span>
 
             </div>
 
             {financial.earnings_is_complete === false && (
-                <p role="alert" className="mt-3 text-sm">يعرض التوزيع الحجوزات التي أمكن تسعيرها فقط.</p>
+                <p role="alert" className="mt-3 text-sm">{t('يعرض التوزيع الحجوزات التي أمكن تسعيرها فقط.')}</p>
             )}
 
             <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-soft-surface">
@@ -56,16 +58,16 @@ function EarningsDistribution({ financial }) {
 
                 <div className="flex items-center gap-2">
                     <span className="size-2 rounded-full bg-forest" />
-                    <span>المعلمون</span>
+                    <span>{t('المعلمون')}</span>
                     <strong>{Math.round(Number(financial.teacher_rate) * 100)}%</strong>
-                    <strong>{formatCurrency(teacherAmount)} د.أ</strong>
+                    <strong>{formatCurrency(teacherAmount)} {t('د.أ')}</strong>
                 </div>
 
                 <div className="flex items-center gap-2">
                     <span className="size-2 rounded-full bg-sand" />
-                    <span>المنصة</span>
+                    <span>{t('المنصة')}</span>
                     <strong>{Math.round(Number(financial.platform_rate) * 100)}%</strong>
-                    <strong>{formatCurrency(platformAmount)} د.أ</strong>
+                    <strong>{formatCurrency(platformAmount)} {t('د.أ')}</strong>
                 </div>
 
             </div>

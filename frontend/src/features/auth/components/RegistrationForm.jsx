@@ -5,6 +5,8 @@ import AuthInput from './AuthInput'
 import PasswordInput from './PasswordInput'
 import FormFeedback from '../../../shared/components/FormFeedback'
 import { readFormValues } from '../../../shared/utils/formValues'
+import { useLocale } from '../../../shared/i18n/locale'
+import { FEATURES, roleFeatureUnavailable } from '../../../config/features'
 
 const genders = [
     { value: 'male', label: 'ذكر' },
@@ -15,9 +17,9 @@ const roles = [
     { value: 'student', label: 'طالب' },
     { value: 'teacher', label: 'معلّم' },
     { value: 'parent', label: 'ولي أمر' },
-]
+].filter(({ value }) => !roleFeatureUnavailable(value))
 
-const guardianMessage = 'لازم يسجّل ولي أمر.'
+const guardianMessage = FEATURES.parentExperience ? 'لازم يسجّل ولي أمر.' : 'التسجيل المستقل متاح من عمر 11 عامًا.'
 const requiredFields = {
     role: 'اختر نوع الحساب.',
     first_name: 'أدخل الاسم الأول.',
@@ -30,19 +32,21 @@ const requiredFields = {
 }
 
 // This is a UI shortcut. Laravel rechecks the age before creating any account.
-function needsGuardian(birthday) {
+function youngerThan(birthday, age) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday)) return false
 
     const [year, month, day] = birthday.split('-').map(Number)
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(new Date())
-    const monthEnd = new Date(Date.UTC(year + 11, month, 0)).getUTCDate()
-    const eleventhBirthday = [year + 11, String(month).padStart(2, '0'),
+    const monthEnd = new Date(Date.UTC(year + age, month, 0)).getUTCDate()
+    const minimumBirthday = [year + age, String(month).padStart(2, '0'),
         String(Math.min(day, monthEnd)).padStart(2, '0')].join('-')
 
-    return birthday <= today && eleventhBirthday > today
+    return birthday <= today && minimumBirthday > today
 }
 
-export default function RegistrationForm({ save, onSuccess, initialRole, child = false }) {
+export default function RegistrationForm({ save, onSuccess, initialRole, initialValues, fixedRole = false, localized = false, child = false }) {
+    const { t } = useLocale()
+    const translate = localized ? t : value => value
     const submitting = useRef(false)
     const [busy, setBusy] = useState(false)
     const [errors, setErrors] = useState({})
@@ -55,12 +59,26 @@ export default function RegistrationForm({ save, onSuccess, initialRole, child =
 
         const form = event.currentTarget
         const data = readFormValues(form)
-        const needsParent = !child && data.role === 'student' && needsGuardian(data.date_of_birth)
+        const needsParent = !child && data.role === 'student' && youngerThan(data.date_of_birth, 11)
         setGuardianRequired(needsParent)
         if (needsParent) {
             setError('')
             form.elements.date_of_birth.focus()
             return
+        }
+        if (data.role === 'parent' && youngerThan(data.date_of_birth, 24)) {
+            setErrors({ date_of_birth: ['الحد الأدنى لعمر ولي الأمر 24 سنة.'] })
+            form.elements.date_of_birth.focus()
+            return
+        }
+        if (localized) {
+            const missing = Object.keys(requiredFields).find(name => !data[name]?.trim())
+            if (missing) {
+                setError('')
+                setErrors({ [missing]: [requiredFields[missing]] })
+                form.elements[missing].focus()
+                return
+            }
         }
 
         submitting.current = true
@@ -105,50 +123,53 @@ export default function RegistrationForm({ save, onSuccess, initialRole, child =
             name,
             required: true,
             disabled: busy,
-            error: errors[name]?.[0],
+            error: translate(errors[name]?.[0]),
+            defaultValue: initialValues?.[name],
             onChange: () => clearFieldError(name),
         }
     }
 
     return (
-        <form onSubmit={submit} noValidate className="grid gap-2">
-            {!child && <AuthInput {...field('role')} label="نوع الحساب" options={roles} defaultValue={initialRole}
+        <form onSubmit={submit} noValidate className="grid gap-3">
+            {!child && fixedRole && <input type='hidden' name='role' value={initialRole} />}
+            {!child && !fixedRole && <AuthInput {...field('role')} label="نوع الحساب" options={roles} defaultValue={initialRole}
                 onChange={(event) => {
                     clearFieldError('role')
                     setGuardianRequired(event.target.value === 'student'
-                        && needsGuardian(event.target.form.elements.date_of_birth.value))
+                        && youngerThan(event.target.form.elements.date_of_birth.value, 11))
                 }} />}
-            <div className="grid items-start gap-x-4 gap-y-2 sm:grid-cols-2">
-                <AuthInput {...field('first_name')} label="الاسم الأول" autoComplete="given-name" maxLength={100} />
-                <AuthInput {...field('last_name')} label="اسم العائلة" autoComplete="family-name" maxLength={100} />
-                <AuthInput {...field('date_of_birth')} type="date" label="تاريخ الميلاد" autoComplete="bday"
-                    error={guardianRequired ? guardianMessage : errors.date_of_birth?.[0]}
+            <div className="grid items-start gap-3 min-[480px]:grid-cols-2">
+                <AuthInput {...field('first_name')} label={translate('الاسم الأول')} autoComplete="given-name" maxLength={100} />
+                <AuthInput {...field('last_name')} label={translate('اسم العائلة')} autoComplete="family-name" maxLength={100} />
+                <AuthInput {...field('date_of_birth')} type="date" label={translate('تاريخ الميلاد')} autoComplete="bday"
+                    error={translate(guardianRequired ? guardianMessage : errors.date_of_birth?.[0])}
                     onInput={() => {
                         clearFieldError('date_of_birth')
                         setGuardianRequired(false)
                     }}
                     onBlur={(event) => {
                         if (!child && event.target.form.elements.role?.value === 'student') {
-                            setGuardianRequired(needsGuardian(event.target.value))
+                            setGuardianRequired(youngerThan(event.target.value, 11))
                         }
                     }} />
-                <AuthInput {...field('gender')} label="الجنس" options={genders} defaultValue="" />
+                <AuthInput {...field('gender')} label={translate('الجنس')} options={genders.map(gender => ({ ...gender, label: translate(gender.label) }))} defaultValue={initialValues?.gender ?? ''} />
             </div>
-            <AuthInput {...field('email')} label={child ? 'البريد الإلكتروني لدخول الطفل' : 'البريد الإلكتروني'}
+            <AuthInput {...field('email')} label={child ? 'البريد الإلكتروني لدخول الطفل' : translate('البريد الإلكتروني')}
                 type="email" dir="ltr" autoComplete="email" maxLength={255} />
-            <PasswordInput {...field('password')} label="كلمة المرور" autoComplete="new-password"
-                placeholder="8 أحرف على الأقل" maxLength={72} />
-            <PasswordInput {...field('password_confirmation')} label="تأكيد كلمة المرور"
+            <PasswordInput {...field('password')} label={translate('كلمة المرور')} autoComplete="new-password"
+                hint={localized ? translate('8 أحرف على الأقل') : undefined}
+                placeholder={localized ? undefined : translate('8 أحرف على الأقل')} maxLength={72} />
+            <PasswordInput {...field('password_confirmation')} label={translate('تأكيد كلمة المرور')}
                 autoComplete="new-password" maxLength={72} />
-            <FormFeedback message={error} details={[
+            <FormFeedback message={translate(error)} details={[
                 ...(guardianRequired ? [guardianMessage] : []),
                 ...Object.entries(errors).map(([name, messages]) =>
                     messages?.[0] === 'هذا الحقل مطلوب.' ? requiredFields[name] : messages?.[0]),
-            ]} />
+            ].map(translate)} />
             <button type="submit" disabled={busy}
-                className="flex min-h-13 items-center justify-center gap-2 rounded-control bg-forest px-4 py-3 font-bold text-white hover:bg-sidebar-active disabled:opacity-70">
+                className="primary-action">
                 {busy && <LoaderCircle size={18} className="motion-safe:animate-spin" aria-hidden="true" />}
-                {busy ? 'جارٍ إنشاء الحساب…' : child ? 'إنشاء حساب الطفل' : 'إنشاء حساب'}
+                {translate(busy ? 'جارٍ إنشاء الحساب…' : child ? 'إنشاء حساب الطفل' : 'إنشاء حساب')}
             </button>
         </form>
     )

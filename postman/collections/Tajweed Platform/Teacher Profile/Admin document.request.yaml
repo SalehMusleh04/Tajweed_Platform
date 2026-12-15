@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/teachers/{{teacher_profile_id}}/documents/{{document_kind}}/{{document_index}}"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the expected profile response', () => {
+          pm.response.to.have.status(200);
+      });
+order: 6000

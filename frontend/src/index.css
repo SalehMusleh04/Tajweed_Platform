@@ -4,6 +4,7 @@
     --font-sans: "Tajawal", sans-serif;
 
     --color-forest: #244D3B;
+    --color-forest-hover: #193D2E;
     --color-soft-green: #77937B;
     --color-sand: #DFCEAE;
     --color-ivory: #F7F5EF;
@@ -53,7 +54,7 @@
 
     :focus-visible {
         outline: 2px solid var(--color-forest);
-        outline-offset: 3px;
+        outline-offset: 2px;
     }
 
     ::selection {
@@ -68,6 +69,100 @@
     }
 }
 
+@layer components {
+    .primary-action {
+        display: inline-flex;
+        min-block-size: 2.75rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.625rem 1rem;
+        border-radius: var(--radius-control);
+        background: var(--color-forest);
+        color: var(--color-surface);
+        font-weight: 700;
+    }
+
+    .primary-action:hover:not(:disabled) {
+        background: var(--color-forest-hover);
+        color: var(--color-surface);
+    }
+
+    .primary-action:disabled {
+        opacity: 0.7;
+    }
+}
+
 :is(input, select, textarea)[aria-invalid="true"] {
     box-shadow: inset 0 0 0 1px var(--color-danger);
+}
+
+.learning-meter {
+    display: grid;
+    min-width: 0;
+    gap: .625rem;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.learning-meter[data-variant="curriculum"],
+.learning-meter[data-variant="mastery"] {
+    padding: 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1.125rem;
+    background: var(--color-surface);
+}
+
+.meter-track {
+    overflow: hidden;
+    height: .875rem;
+    border-radius: 9999px;
+    background: var(--color-soft-surface);
+    box-shadow: inset 0 1px 2px #244d3b12;
+}
+
+.learning-meter[data-variant="compact"] { gap: .375rem; }
+.learning-meter[data-variant="compact"] .meter-track { height: .5rem; }
+.learning-meter[data-variant="mastery"] .meter-track { height: 1rem; }
+
+.meter-track > div {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--color-forest), var(--color-soft-green));
+}
+
+.meter-track:dir(rtl) > div {
+    background: linear-gradient(270deg, var(--color-forest), var(--color-soft-green));
+}
+
+@media (forced-colors: active) {
+    .meter-track { outline: 1px solid CanvasText; }
+    .meter-track > div { background: Highlight !important; forced-color-adjust: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .meter-track > div { transition: width 850ms ease-out; }
+    @starting-style {
+        .meter-track > div { width: 0 !important; }
+    }
+
+    @layer base {
+        :where(button, a) {
+            transition: background-color 180ms, border-color 180ms, color 180ms, box-shadow 180ms;
+        }
+    }
+
+    dialog[open] { animation: reveal-dialog 220ms ease-out; }
+}
+
+@keyframes reveal-dialog {
+    from { opacity: 0; transform: translateY(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: 0s !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
 }

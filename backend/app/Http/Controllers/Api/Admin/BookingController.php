@@ -63,7 +63,7 @@ class BookingController extends Controller
         }
 
         $bookings = $query
-            ->orderBy('starts_at', 'desc')
+            ->orderByDesc('id')
             ->get();
 
         return response()->json([

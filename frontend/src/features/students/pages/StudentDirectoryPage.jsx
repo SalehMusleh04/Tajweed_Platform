@@ -1,6 +1,7 @@
+import { useLocale } from '../../../shared/i18n/locale'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowDownLeft, ChevronLeft, ChevronRight, CircleCheck, Search, ShieldOff, UserRound, Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, Search, ShieldOff, UserRound, Users } from 'lucide-react'
 
 import useRequest from '../../../shared/api/useRequest'
 import { accountLabels, formatDirectoryDate, personName } from '../../../shared/utils/directoryLabels'
@@ -16,6 +17,7 @@ const metrics = [
 ]
 
 function StudentRow({ student, onSelect }) {
+    const { t, locale } = useLocale()
     const name = personName(student, 'طالب')
     const initials = [student.first_name, student.last_name].map((part) => part?.trim().at(0)).filter(Boolean).join('')
 
@@ -30,23 +32,24 @@ function StudentRow({ student, onSelect }) {
                     </div>
                 </div>
             </td>
-            <td data-label="حالة الحساب"><span className={styles.accountStatus} data-status={student.status}>
-                {accountLabels[student.status] ?? 'غير متاحة'}</span></td>
-            <td data-label="نوع الحساب"><span className={styles.badge} data-status={student.parent_id ? 'approved' : undefined}>
-                {student.parent_id ? 'مرتبط بولي أمر' : 'مستقل'}</span></td>
-            <td data-label="ولي الأمر" className="wrap-anywhere">
+            <td data-label={t('حالة الحساب')}><span className={styles.accountStatus} data-status={student.status}>
+                {t(accountLabels[student.status] ?? 'غير متاحة')}</span></td>
+            <td data-label={t('نوع الحساب')}><span className={styles.badge} data-status={student.parent_id ? 'approved' : undefined}>
+                {t(student.parent_id ? 'مرتبط بولي أمر' : 'مستقل')}</span></td>
+            <td data-label={t('ولي الأمر')} className="wrap-anywhere">
                 {student.parent ? personName(student.parent, 'ولي الأمر') : '—'}
             </td>
-            <td data-label="تاريخ التسجيل">{formatDirectoryDate(student.created_at)}</td>
+            <td data-label={t('تاريخ التسجيل')}>{formatDirectoryDate(student.created_at, locale)}</td>
             <td className={styles.actionCell}>
-                <button type="button" className={styles.rowAction} aria-label={`فتح ملف ${name}`}
-                    onClick={() => onSelect(student.id)}>التفاصيل <ArrowDownLeft size={15} aria-hidden="true" /></button>
+                <button type="button" className={styles.rowAction} aria-label={`${t('فتح ملف')} ${name}`}
+                    onClick={() => onSelect(student.id)}>{t('التفاصيل')}</button>
             </td>
         </tr>
     )
 }
 
 export default function StudentDirectoryPage() {
+    const { t } = useLocale()
     const [params, setParams] = useSearchParams()
     const status = Object.hasOwn(accountLabels, params.get('status')) ? params.get('status') : ''
     const linked = ['0', '1'].includes(params.get('has_parent')) ? params.get('has_parent') : ''
@@ -96,19 +99,19 @@ export default function StudentDirectoryPage() {
             <header className={styles.heading}>
                 <div className={styles.headingIcon}><Users size={26} strokeWidth={1.7} aria-hidden="true" /></div>
                 <div>
-                    <h1 className="text-3xl font-extrabold text-forest">الطلاب</h1>
-                    <p className="mt-1 text-sm text-muted">حسابات الطلاب وارتباطها بأولياء الأمور.</p>
+                    <h1 className="text-3xl font-extrabold text-forest">{t('الطلاب')}</h1>
+                    <p className="mt-1 text-sm text-muted">{t('حسابات الطلاب وارتباطها بأولياء الأمور.')}</p>
                 </div>
             </header>
 
-            <div className={styles.metrics} role="group" aria-label="تصفية الطلاب">
+            <div className={styles.metrics} role="group" aria-label={t('تصفية الطلاب')}>
                 {metrics.map(({ key, label, icon: Icon, tone, filters = {} }) => (
                     <button key={key} type="button" className={styles.metric} data-tone={tone}
                         aria-pressed={!search && status === (filters.status ?? '') && linked === (filters.has_parent ?? '')}
                         onClick={() => changeFilters(filters, true)}>
                         <span className={styles.metricIcon}><Icon size={20} aria-hidden="true" /></span>
                         <span className="grid gap-1">
-                            <span className="text-xs font-bold">{label}</span>
+                            <span className="text-xs font-bold">{t(label)}</span>
                             <strong className="text-2xl leading-none">{summary?.[key] ?? '—'}</strong>
                         </span>
                     </button>
@@ -118,9 +121,9 @@ export default function StudentDirectoryPage() {
             <section className={styles.directory} aria-labelledby="student-directory-title" aria-busy={request.loading}>
                 <div className={styles.directoryHead}>
                     <div className="flex flex-wrap items-center gap-3">
-                        <h2 id="student-directory-title" className="text-xl font-extrabold text-forest">قائمة الطلاب</h2>
+                        <h2 id="student-directory-title" className="text-xl font-extrabold text-forest">{t('قائمة الطلاب')}</h2>
                         {list && <span className="rounded-full bg-soft-surface px-3 py-1 text-xs font-bold text-forest">
-                            {list.pagination.total} نتيجة
+                            {list.pagination.total} {t('نتيجة')}
                         </span>}
                     </div>
                     <form key={search} className={styles.filters} onSubmit={(event) => {
@@ -129,54 +132,54 @@ export default function StudentDirectoryPage() {
                     }}>
                         <div className={styles.search}>
                             <Search size={18} aria-hidden="true" />
-                            <input type="search" aria-label="البحث عن طالب أو ولي أمر" placeholder="ابحث بالاسم أو البريد"
+                            <input type="search" aria-label={t('البحث عن طالب أو ولي أمر')} placeholder={t('ابحث بالاسم أو البريد')}
                                 name="search" maxLength={255} defaultValue={search} />
-                            <button type="submit" className={styles.secondary}>بحث</button>
+                            <button type="submit" className={styles.secondary}>{t('بحث')}</button>
                         </div>
-                        <select aria-label="حالة الحساب" className={styles.select} value={status}
+                        <select aria-label={t('حالة الحساب')} className={styles.select} value={status}
                             onChange={(event) => changeFilters({ status: event.target.value })}>
-                            <option value="">جميع حالات الحساب</option>
-                            {Object.entries(accountLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                            <option value="">{t('جميع حالات الحساب')}</option>
+                            {Object.entries(accountLabels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
                         </select>
-                        <select aria-label="ارتباط ولي الأمر" className={styles.select} value={linked}
+                        <select aria-label={t('ارتباط ولي الأمر')} className={styles.select} value={linked}
                             onChange={(event) => changeFilters({ has_parent: event.target.value })}>
-                            <option value="">جميع أنواع الحساب</option>
-                            <option value="1">مرتبط بولي أمر</option>
-                            <option value="0">مستقل</option>
+                            <option value="">{t('جميع أنواع الحساب')}</option>
+                            <option value="1">{t('مرتبط بولي أمر')}</option>
+                            <option value="0">{t('مستقل')}</option>
                         </select>
                         {(search || status || linked) && <button type="button" className={styles.clear}
-                            onClick={() => changeFilters({}, true)}>مسح الفلاتر</button>}
+                            onClick={() => changeFilters({}, true)}>{t('مسح الفلاتر')}</button>}
                     </form>
                 </div>
 
                 {notice && <p role="status" className={styles.notice}><CircleCheck size={18} aria-hidden="true" />{notice}</p>}
-                {request.loading && <p role="status" className={styles.empty}>جارٍ تحميل قائمة الطلاب…</p>}
+                {request.loading && <p role="status" className={styles.empty}>{t('جارٍ تحميل قائمة الطلاب…')}</p>}
                 {request.error && <p role="alert" className={styles.empty}>
-                    تعذّر تحميل القائمة. <button type="button" className="font-bold underline" onClick={request.refetch}>إعادة المحاولة</button>
+                    تعذّر تحميل القائمة. <button type="button" className="font-bold underline" onClick={request.refetch}>{t('إعادة المحاولة')}</button>
                 </p>}
                 {list?.data.length === 0 && <div className={styles.empty}>
                     <Users size={28} className="mx-auto mb-3 text-soft-green" aria-hidden="true" />
-                    <p className="font-bold text-heading">لا توجد نتائج مطابقة.</p>
-                    {(search || status || linked) && <p className="mt-1 text-sm">غيّر البحث أو الفلاتر لعرض نتائج أخرى.</p>}
+                    <p className="font-bold text-heading">{t('لا توجد نتائج مطابقة.')}</p>
+                    {(search || status || linked) && <p className="mt-1 text-sm">{t('غيّر البحث أو الفلاتر لعرض نتائج أخرى.')}</p>}
                 </div>}
                 {!!list?.data.length && (
                     <table className={styles.table}>
                         <thead><tr>
-                            <th scope="col">الطالب</th><th scope="col">حالة الحساب</th><th scope="col">نوع الحساب</th>
-                            <th scope="col">ولي الأمر</th><th scope="col">تاريخ التسجيل</th><th scope="col">الإجراء</th>
+                            <th scope="col">{t('الطالب')}</th><th scope="col">{t('حالة الحساب')}</th><th scope="col">{t('نوع الحساب')}</th>
+                            <th scope="col">{t('ولي الأمر')}</th><th scope="col">{t('تاريخ التسجيل')}</th><th scope="col">{t('الإجراء')}</th>
                         </tr></thead>
                         <tbody>{list.data.map((student) => <StudentRow key={student.id} student={student} onSelect={setSelected} />)}</tbody>
                     </table>
                 )}
                 {list && (page > 1 || list.pagination.last_page > 1) && (
-                    <nav className={styles.pagination} aria-label="صفحات الطلاب">
-                        <span className="text-sm text-muted">الصفحة {page} من {list.pagination.last_page}</span>
+                    <nav className={styles.pagination} aria-label={t('صفحات الطلاب')}>
+                        <span className="text-sm text-muted">{t('الصفحة')} {page} {t('من')} {list.pagination.last_page}</span>
                         <div className="flex gap-2">
                             <button type="button" className={styles.secondary} disabled={page <= 1} onClick={() => changeFilters({ page: page - 1 })}>
-                                <ChevronRight size={16} aria-hidden="true" /> السابق
+                                <ChevronRight size={16} className="ltr:rotate-180" aria-hidden="true" /> {t('السابق')}
                             </button>
                             <button type="button" className={styles.secondary} disabled={page >= list.pagination.last_page}
-                                onClick={() => changeFilters({ page: page + 1 })}>التالي <ChevronLeft size={16} aria-hidden="true" /></button>
+                                onClick={() => changeFilters({ page: page + 1 })}>{t('التالي')} <ChevronLeft size={16} className="ltr:rotate-180" aria-hidden="true" /></button>
                         </div>
                     </nav>
                 )}

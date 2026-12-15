@@ -19,6 +19,7 @@ return [
     */
 
     'driver' => env('SESSION_DRIVER', 'database'),
+    'block' => env('SESSION_DRIVER', 'database') === 'database',
 
     /*
     |--------------------------------------------------------------------------

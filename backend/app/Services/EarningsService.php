@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Booking;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class EarningsService
 {
@@ -41,22 +43,16 @@ class EarningsService
 
             $teacher = $booking->lesson?->teacher;
 
-            $bookingValue = $this->calculateBookingValue($booking);
+            $amounts = $this->bookingAmounts($booking);
 
-            if (!$teacher || $bookingValue === null) {
+            if (!$amounts) {
                 $unpricedBookings[] = $booking->id;
                 continue;
             }
 
-            $teacherEarnings = $this->roundMoney(
-                bcmul($bookingValue, self::TEACHER_RATE, 5)
-            );
-
-            $platformEarnings = bcsub(
-                $bookingValue,
-                $teacherEarnings,
-                3
-            );
+            $bookingValue = $amounts['revenue'];
+            $teacherEarnings = $amounts['teacher_earnings'];
+            $platformEarnings = $amounts['platform_earnings'];
 
             if ($months !== null) {
                 $key = $booking->starts_at->copy()->setTimezone(Booking::REPORTING_TIMEZONE)->format('Y-m');
@@ -129,7 +125,40 @@ class EarningsService
         ];
     }
 
-    private function eligibleBookings(?int $teacherId)
+    public function teacherBookings(int $teacherId, ?CarbonImmutable $from, ?CarbonImmutable $until, int $page): LengthAwarePaginator
+    {
+        $query = $this->eligibleBookings($teacherId);
+        if ($from !== null) {
+            $query->where('starts_at', '>=', $from->utc());
+        }
+        if ($until !== null) {
+            $query->where('starts_at', '<', $until->utc());
+        }
+
+        return $query->orderByDesc('id')->paginate(10, ['*'], 'page', $page)
+            ->through(fn (Booking $booking) => [
+                ...$booking->only(['id', 'status', 'starts_at', 'ends_at']),
+                'lesson' => $booking->lesson?->title,
+                'amounts' => $this->bookingAmounts($booking),
+            ]);
+    }
+
+    private function bookingAmounts(Booking $booking): ?array
+    {
+        $revenue = $this->calculateBookingValue($booking);
+        if (!$booking->lesson?->teacher || $revenue === null) {
+            return null;
+        }
+        $teacherEarnings = $this->roundMoney(bcmul($revenue, self::TEACHER_RATE, 5));
+
+        return [
+            'revenue' => $revenue,
+            'teacher_earnings' => $teacherEarnings,
+            'platform_earnings' => bcsub($revenue, $teacherEarnings, 3),
+        ];
+    }
+
+    private function eligibleBookings(?int $teacherId): Builder
     {
         $query = Booking::with([
             'lesson.teacher',
@@ -156,9 +185,7 @@ class EarningsService
             });
 
         if ($teacherId !== null) {
-            $query->whereHas('lesson', function ($q) use ($teacherId) {
-                $q->where('teacher_id', $teacherId);
-            });
+            $query->forTeacher($teacherId);
         }
 
         return $query;

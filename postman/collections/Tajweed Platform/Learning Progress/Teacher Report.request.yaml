@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/bookings/{{booking_id}}/progress"
+method: PUT
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+body:
+  type: json
+  content: |
+    {"understanding_level":"good","mastery_status":"in_progress","teacher_notes":"تطبيق واضح.","recommendations":"راجع مخارج الحروف."}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Progress and safeguarding response', () => {
+        pm.expect([200, 201]).to.include(pm.response.code); pm.expect(pm.response.json().data.mastery_status).to.equal('in_progress');
+      });
+order: 2000

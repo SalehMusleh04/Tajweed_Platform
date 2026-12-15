@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/account/progress"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Progress and safeguarding response', () => {
+        pm.response.to.have.status(200); const data = pm.response.json().data; pm.expect(data).to.have.property('mastery'); pm.expect(data).not.to.have.property('credits');
+      });
+order: 1000

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Auth\LoginRequest;
 use App\Models\User;
+use App\Notifications\VerifyPublicEmail;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class PublicAccountController extends Controller
 {
@@ -20,20 +22,35 @@ class PublicAccountController extends Controller
     {
         abort_unless($request->hasSession(), 419);
 
-        $data = $this->validateAccount($request, [
-            'role' => ['required', Rule::in(['student', 'teacher', 'parent'])],
-        ]);
+        if ($request->input('role') === 'student') {
+            $birth = $request->validate(['date_of_birth' => ['required', 'date_format:Y-m-d',
+                'before_or_equal:'.CarbonImmutable::today('Asia/Amman')->toDateString()]]);
+            if ($this->youngerThan($birth['date_of_birth'], 11)) {
+                throw ValidationException::withMessages([
+                    'guardian_required' => 'الطالب بعمر 10 سنوات أو أقل يحتاج إلى حساب ينشئه ولي أمره.',
+                ]);
+            }
+        }
 
-        if ($this->requiresGuardian($data['date_of_birth'])) {
-            $field = $data['role'] === 'student' ? 'guardian_required' : 'date_of_birth';
+        $data = $this->validateAccount($request, ['role' => ['required', Rule::in(['student', 'teacher', 'parent'])]]);
+        $minimum = $data['role'] === 'parent' ? 24 : 11;
+        if ($this->youngerThan($data['date_of_birth'], $minimum)) {
             throw ValidationException::withMessages([
-                $field => $data['role'] === 'student'
-                    ? 'الطالب بعمر 10 سنوات أو أقل يحتاج إلى حساب ينشئه ولي أمره.'
+                'date_of_birth' => $data['role'] === 'parent' ? 'الحد الأدنى لعمر ولي الأمر 24 سنة.'
                     : 'إنشاء حساب شخصي متاح لمن تجاوز عمر 10 سنوات.',
             ]);
         }
 
         $user = $this->createUser($data, $data['role']);
+        $locale = $request->input('locale') === 'ar' ? 'ar' : 'en';
+        DB::afterCommit(function () use ($user, $locale): void {
+            try {
+                if ($user->role === 'parent') $user->sendEmailVerificationNotification();
+                else $user->notify((new VerifyPublicEmail())->locale($locale));
+            } catch (Throwable) {
+                // The account can request another link after registration.
+            }
+        });
 
         return response()->json(['data' => $this->identity($user)], 201);
     }
@@ -63,6 +80,9 @@ class PublicAccountController extends Controller
         }
 
         $request->session()->regenerate();
+        if (in_array($guard->user()->role, ['parent', 'student'], true)) {
+            $request->session()->put('password_hash_web', $guard->hashPasswordForCookie($guard->user()->getAuthPassword()));
+        }
 
         return response()->json(['data' => $this->identity($guard->user())]);
     }
@@ -73,6 +93,9 @@ class PublicAccountController extends Controller
         abort_unless($this->canSignIn($user), 403);
 
         $data = $this->identity($user);
+        $data['email_verified'] = $user->hasVerifiedEmail();
+        $data['can_book'] = $user->role === 'student' && $user->hasIndependentCredentials() && !$user->isMinorStudent();
+        if ($user->role === 'student') $data['avatar_url'] = $user->studentAvatarUrl();
         if ($user->role === 'teacher') {
             $profile = $user->teacherProfile;
             $data['qualification_status'] = $profile?->approval_status ?? 'draft';
@@ -81,34 +104,6 @@ class PublicAccountController extends Controller
         }
 
         return response()->json(['data' => $data]);
-    }
-
-    public function children(Request $request): JsonResponse
-    {
-        $parent = $request->user();
-        abort_unless($parent->role === 'parent', 403);
-
-        $children = $parent->children()->where('role', 'student')->orderBy('id')
-            ->get(['id', 'first_name', 'last_name', 'status']);
-
-        return response()->json(['data' => $children]);
-    }
-
-    public function storeChild(Request $request): JsonResponse
-    {
-        $parent = $request->user();
-        abort_unless($parent->role === 'parent', 403);
-
-        $data = $this->validateAccount($request, ['role' => ['prohibited']]);
-        if (!$this->requiresGuardian($data['date_of_birth'])) {
-            throw ValidationException::withMessages([
-                'date_of_birth' => 'حساب الطفل من داخل حساب ولي الأمر مخصص لعمر 10 سنوات أو أقل.',
-            ]);
-        }
-
-        $child = $this->createUser($data, 'student', $parent);
-
-        return response()->json(['data' => $this->identity($child)], 201);
     }
 
     public function submitQualifications(Request $request): JsonResponse
@@ -127,7 +122,7 @@ class PublicAccountController extends Controller
             // Serialize first submissions too, when no teacher profile exists yet.
             User::query()->whereKey($teacher->id)->lockForUpdate()->firstOrFail();
             $profile = $teacher->teacherProfile()->lockForUpdate()->firstOrNew();
-            abort_if(in_array($profile->approval_status, ['pending', 'approved'], true), 409);
+            abort_if(in_array($profile->approval_status, ['pending', 'approved', 'rejected'], true), 409);
             $profile->qualifications = $data['qualifications'];
             $profile->approval_status = 'pending';
             $profile->rejection_reason = null;
@@ -159,6 +154,14 @@ class PublicAccountController extends Controller
                 }],
             'parent_id' => ['prohibited'],
             'status' => ['prohibited'],
+            'verification_status' => ['missing'],
+            'verified_by' => ['missing'],
+            'verified_at' => ['missing'],
+            'email_verified_at' => ['missing'],
+            'guardian_declared_at' => ['missing'],
+            'rejection_reason' => ['missing'],
+            'parent_pin' => ['missing'],
+            'parent_identity_document_path' => ['missing'],
             ...$additionalRules,
         ], [
             'required' => 'هذا الحقل مطلوب.',
@@ -175,7 +178,7 @@ class PublicAccountController extends Controller
         ]);
     }
 
-    private function createUser(array $data, string $role, ?User $parent = null): User
+    private function createUser(array $data, string $role): User
     {
         $user = new User([
             'first_name' => $data['first_name'],
@@ -188,8 +191,8 @@ class PublicAccountController extends Controller
         $user->role = $role;
         $user->status = 'active';
 
-        if ($parent) {
-            $user->parent()->associate($parent);
+        if ($role === 'parent') {
+            $user->verification_status = 'not_submitted';
         }
 
         try {
@@ -201,9 +204,9 @@ class PublicAccountController extends Controller
         return $user;
     }
 
-    private function requiresGuardian(string $dateOfBirth): bool
+    private function youngerThan(string $dateOfBirth, int $age): bool
     {
-        $birthday = CarbonImmutable::parse($dateOfBirth, 'Asia/Amman')->addYearsNoOverflow(11);
+        $birthday = CarbonImmutable::parse($dateOfBirth, 'Asia/Amman')->addYearsNoOverflow($age);
         return $birthday->isAfter(CarbonImmutable::today('Asia/Amman'));
     }
 
@@ -213,11 +216,11 @@ class PublicAccountController extends Controller
             return false;
         }
 
-        if ($user->role === 'student' && $this->requiresGuardian($user->date_of_birth->toDateString())) {
-            return $user->parent()->where('role', 'parent')->where('status', 'active')->exists();
+        if (!$user->hasIndependentCredentials()) {
+            return false;
         }
 
-        return true;
+        return !$user->isBelowIndependentAge();
     }
 
     private function identity(User $user): array

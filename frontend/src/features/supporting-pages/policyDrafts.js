@@ -1,0 +1,63 @@
+import { FEATURES } from '../../config/features'
+
+const serviceEligibility = FEATURES.parentExperience
+    ? ['تسهّل تجويد العثور على معلّم وحجز درس فردي عبر الإنترنت. يرتبط استخدام الحجز والدفع بأهلية الحساب. يملك ولي الأمر المخوّل صلاحيات محددة لإدارة حسابات الأطفال.',
+        'Tajweed helps users find a teacher and book an individual online lesson. Booking and payment depend on account eligibility. Authorized guardians have specific permissions to manage child accounts.']
+    : ['تسهّل تجويد العثور على معلّم وحجز درس فردي عبر الإنترنت. يرتبط استخدام الحجز والدفع بأهلية الحساب.',
+        'Tajweed helps users find a teacher and book an individual online lesson. Booking and payment depend on account eligibility.']
+
+export const terms = [
+    ['service', ['الخدمة والأهلية', 'Service and eligibility'],
+        serviceEligibility],
+    ['accounts', ['مسؤوليات الحساب والدرس', 'Account and lesson responsibilities'],
+        ['حافظ على سرية بيانات دخولك وأبقِ معلومات الحساب محدثة. يراجع المعلّم تفاصيل الموعد ويضيف رابط اللقاء للحجز المؤكّد، ويستخدم الطالب تفاصيل الحجز للوصول إلى الدرس. يُرجى احترام المشاركين وحماية معلوماتهم الخاصة.',
+            'Keep sign-in details private and account details up to date. The teacher reviews the appointment and adds a link to the confirmed booking. The student joins from the booking details. Respect other participants and keep their private information private.']],
+    ['booking', ['الحجز والتغيير والإلغاء', 'Booking, rescheduling and cancellation'],
+        ['تتاح الدروس لمدة 30 أو 45 أو 60 دقيقة قبل ساعتين على الأقل وحتى 30 يومًا مقدمًا بحسب التوفر. يلزم إشعار مسبق بساعتين لتغيير الموعد. عند إلغاء الطالب درسًا مدفوعًا قبل أقل من ست ساعات من بدايته، يُخصم سعر الدرس من رصيده المحجوز.',
+            'Available lessons last 30, 45 or 60 minutes and can be booked at least two hours ahead and up to 30 days ahead. Rescheduling requires at least two hours’ notice. If a student cancels a paid lesson less than six hours before it starts, the lesson price is taken from reserved credits.']],
+    ['trial', ['الحصة التجريبية', 'Free trial'],
+        ['الحصة التجريبية الاختيارية مدتها 30 دقيقة وتخضع لأهلية الطالب ومشاركة المعلّم. تُستهلك الأهلية عند اعتماد إكمال التجربة.',
+            'An optional 30-minute free trial depends on student eligibility and teacher participation. Eligibility is used when trial completion is approved.']],
+    ['subscriptions', ['الاشتراك ورصيد التعلّم', 'Subscriptions and Learning Credits'],
+        ['المدد المدعومة شهر أو 3 أو 6 أو 12 شهرًا وفق الخطط المنشورة. يصدر الرصيد عند تفعيل الاشتراك ويُحجز سعر الدرس عند الحجز. تُسوّى الأرصدة حسب نتيجة الحجز، وينتهي غير المستخدم منها بانتهاء الاشتراك دون ترحيل.',
+            'Supported terms are 1, 3, 6 or 12 months, subject to published plans. Credits are issued on activation, then reserved at booking and settled according to the outcome. Unused credits expire at the end of the term without rollover.']],
+    ['payments', ['الدفع والاسترداد', 'Payments and refunds'],
+        ['التكامل الحالي مع Stripe في الوضع التجريبي. يفحص النظام أهلية الاسترداد خلال 48 ساعة لاشتراك نشط غير مستخدم مع مراعاة حالة الدفعة والحجوزات والأرصدة. سير عمل طلبات الاسترداد وتنفيذها مؤجل.',
+            'Stripe integration currently operates in test mode. The system checks refund eligibility within 48 hours for a qualifying active, unused subscription, taking payment, bookings and credits into account. The refund request and processing workflow is deferred.']],
+    ['learning', ['التقييم التعليمي وتقييم المعلّم', 'Learning assessments and teacher reviews'],
+        ['تُسجّل تقارير التعلّم وفق تقييم المعلّم. يمكن لصاحب الحجز المؤهّل إرسال تقييم واحد بعد اعتماد الإكمال. التزم بموضوع الدرس عند كتابة التقييم وتجنّب معلومات الاتصال أو البيانات الخاصة.',
+            'Learning reports reflect the teacher’s assessment. The eligible booking owner can submit one review after approved completion. Keep reviews relevant to the lesson and avoid sharing contact or private information.']],
+    ['disputes', ['الاعتراضات والتواصل', 'Disputes and contact'],
+        ['يتاح الاعتراض لصاحب الحجز المؤهّل خلال 24 ساعة من تسجيل المعلّم الإكمال، ما دام الحجز بانتظار الاعتماد. راجع صفحة التواصل لمعرفة قنوات المساعدة المتاحة.',
+            'An eligible booking owner can dispute completion within 24 hours of the teacher recording it, while the booking is awaiting approval. See Contact Us for the available help options.'], '/contact'],
+    ['privacy', ['الخصوصية وقيود الحساب', 'Privacy and account restrictions'],
+        ['تخضع بيانات الحساب والحجز والتقارير لصلاحيات الوصول. يوضّح مستند الخصوصية المقترح أنواع المعلومات المستخدمة وكيف تظهر للمستخدمين المخوّلين.',
+            'Account, booking and assessment records are subject to access permissions. The draft privacy document describes the information used and how it is visible to authorized users.'], '/privacy'],
+]
+
+export const privacy = [
+    ['account', ['الحساب والصور الشخصية', 'Accounts and profile images'],
+        ['يحتفظ التطبيق ببيانات التسجيل والملف مثل الاسم والبريد الإلكتروني وتاريخ الميلاد بحسب نوع الحساب. صور ملفات الطلاب تُحفظ في مساحة خاصة ويُقدّمها التطبيق عبر مسارات خاضعة للتحقق من الصلاحية.',
+            'The application keeps registration and profile information such as name, email and date of birth, depending on the account type. Student profile images are stored privately and served through access-controlled routes.']],
+    ['learning', ['الحجوزات والسجلات التعليمية', 'Bookings and learning records'],
+        ['تُسجّل مواعيد الدروس وحالات الحجوزات ومعلومات اللقاء اللازمة للمشاركين. تظهر التقارير والتقييمات التعليمية وملاحظات المعلّم للجهات المخوّلة وفق صلتها بالدرس والحساب.',
+            'The platform records lesson times, booking status and meeting information needed by participants. Reports, educational assessments and teacher feedback are available to authorized users according to their relationship to the lesson and account.']],
+    ['payments', ['معلومات الدفع', 'Payment information'],
+        ['تُحفظ مراجع الدفع وقيمته وحالته والخطة المرتبطة به. يستقبل Stripe في الوضع التجريبي معلومات جلسة الدفع اللازمة، ومنها السعر والعملة ومرجع العملية. تُدخل بيانات البطاقة التجريبية في صفحة Stripe المستضافة.',
+            'The application stores payment references, amount, status and the related plan. In test mode Stripe receives the details needed for hosted checkout, including price, currency and a checkout reference. Test card details are entered on the Stripe-hosted page.']],
+    ['sessions', ['الجلسات وملفات تعريف الارتباط', 'Sessions and cookies'],
+        ['تستخدم المنصة ملفات تعريف ارتباط للجلسة ولحماية الطلبات، ويدعم التطبيق حفظ الجلسات في قاعدة البيانات وإدارتها من إعدادات الحساب. تُحفظ لغة العرض في المتصفح.',
+            'The platform uses session and request-protection cookies. The application supports database-backed sessions and session management in Account Settings. The browser stores the display language.']],
+    ['access', ['الاستخدام والوصول المصرّح به', 'Use and authorized access'],
+        ['تُستخدم البيانات لإدارة الحسابات والحجوزات والاشتراكات وعرض التقدّم. تُقيّد واجهات الحساب والتقارير والمدفوعات بالصلاحيات، ويقتصر الوصول الإداري على الأدوار المخوّلة بحسب المهمة.',
+            'Information is used to manage accounts, bookings and subscriptions and to display progress. Account, report and payment screens are access-controlled, with administrative access limited by role and purpose.']],
+    ['children', ['خصوصية الأطفال وأولياء الأمور', 'Children and guardian privacy'],
+        ['يحفظ النظام علاقة الحساب بولي الأمر عند إدارة طفل. تُقيّد وظائف الحجز والدفع للحسابات غير المؤهلة. التقييمات العامة لا تعرض هوية المراجع، وتُحجب التعليقات المرتبطة بالقاصرين وفق قواعد العرض الحالية.',
+            'The system records the guardian relationship for managed children. Booking and payment are restricted for ineligible accounts. Public reviews omit reviewer identity, and minor-associated written comments are hidden under the current display rules.']],
+    ['retention', ['الحماية والاحتفاظ وإدارة الحساب', 'Protection, retention and account management'],
+        ['يمكن تحديث الحقول المتاحة وإدارة جلسات الدخول من الحساب. لا تحدد هذه المسودة مدة احتفاظ، ولا تتوفر عملية حذف ذاتية للحساب حاليًا.',
+            'Users can update supported account fields and manage sessions. This draft sets no retention period. Self-service account deletion is currently unavailable.']],
+    ['contact', ['التواصل بشأن الخصوصية', 'Privacy enquiries'],
+        ['تعرض صفحة التواصل قنوات المساعدة المتاحة. تحديد جهة استقبال طلبات الخصوصية جزء من مراجعة هذه المسودة قبل اعتمادها.',
+            'Contact Us lists the available help options. Identifying the contact responsible for privacy enquiries is part of reviewing this draft before approval.'], '/contact'],
+]

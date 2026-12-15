@@ -332,3 +332,16 @@
         transition: none;
     }
 }
+
+@media (min-width: 768px) {
+    .studentPreview.studentPreview {
+        inset: var(--preview-top) auto auto clamp(1rem, calc(var(--preview-center) - 12rem), calc(100% - 25rem));
+        width: 24rem;
+        max-height: calc(100dvh - var(--preview-top) - 1rem);
+        margin: 0;
+    }
+
+    .studentPreview.studentPreview::backdrop {
+        background: transparent;
+    }
+}

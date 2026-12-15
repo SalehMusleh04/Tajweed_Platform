@@ -2,10 +2,12 @@ import { useId, useState } from 'react'
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react'
 
 import AuthInput from './AuthInput'
+import { useLocale } from '../../../shared/i18n/locale'
 
 export default function PasswordInput({ autoComplete = 'current-password', disabled, ...props }) {
     const id = useId()
     const [visible, setVisible] = useState(false)
+    const { t } = useLocale()
     const VisibilityIcon = visible ? EyeOff : Eye
 
     return (
@@ -20,7 +22,7 @@ export default function PasswordInput({ autoComplete = 'current-password', disab
                 <button
                     type="button"
                     disabled={disabled}
-                    aria-label={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                    aria-label={t(visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور')}
                     aria-controls={id}
                     onClick={() => setVisible((value) => !value)}
                 >

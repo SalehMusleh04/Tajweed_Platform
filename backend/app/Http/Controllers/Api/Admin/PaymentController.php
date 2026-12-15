@@ -87,7 +87,7 @@ class PaymentController extends Controller
         }
 
         $payments = $query
-            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
 
         return response()->json([

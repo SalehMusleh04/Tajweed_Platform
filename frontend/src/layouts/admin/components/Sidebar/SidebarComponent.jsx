@@ -1,3 +1,4 @@
+import { useLocale } from '../../../../shared/i18n/locale'
 import { NavLink } from 'react-router-dom'
 import { BookOpen, LogOut, X } from 'lucide-react'
 
@@ -6,6 +7,7 @@ import styles from './Sidebar.module.css'
 
 function Sidebar({
     collapsed = false,
+    canReviewSafetyReports = false,
     logoSrc,
     onNavigate,
     onClose,
@@ -14,6 +16,7 @@ function Sidebar({
     basePath = '/admin',
     title = 'لوحة الإدارة',
 }) {
+    const { t } = useLocale()
     return (
         <aside
             className={`${styles.sidebar} ${
@@ -47,7 +50,7 @@ function Sidebar({
 
                 {!collapsed && (
                     <p className={styles.brandSubtitle}>
-                        {title}
+                        {t(title)}
                     </p>
                 )}
 
@@ -55,21 +58,21 @@ function Sidebar({
 
             <nav
                 className={styles.navigation}
-                aria-label="القائمة الرئيسية"
+                aria-label={t('القائمة الرئيسية')}
             >
                 {navigationGroups.map((group) => (
                     <div
-                        key={group.title}
+                        key={t(group.title)}
                         className={styles.group}
                     >
                         {!collapsed && (
                             <h2 className={styles.groupTitle}>
-                                {group.title}
+                                {t(group.title)}
                             </h2>
                         )}
 
                         <div className={styles.groupItems}>
-                            {group.items.map((item) => {
+                            {group.items.filter((item) => !item.supportOnly || canReviewSafetyReports).map((item) => {
                                 const Icon = item.icon
 
                                 const link = item.path
@@ -84,10 +87,10 @@ function Sidebar({
                                         onClick={onNavigate}
                                         title={
                                             collapsed
-                                                ? item.label
+                                                ? t(item.label)
                                                 : undefined
                                         }
-                                        aria-label={item.label}
+                                        aria-label={t(item.label)}
                                         className={({ isActive }) =>
                                             `${styles.navLink} ${
                                                 isActive
@@ -104,7 +107,7 @@ function Sidebar({
                                         />
 
                                         {!collapsed && (
-                                            <span>{item.label}</span>
+                                            <span>{t(item.label)}</span>
                                         )}
                                     </NavLink>
                                 )
@@ -120,17 +123,17 @@ function Sidebar({
                     className={styles.logoutButton}
                     onClick={onLogout}
                     disabled={!onLogout}
-                    aria-label="تسجيل الخروج"
+                    aria-label={t('تسجيل الخروج')}
                     title={
                         onLogout
-                            ? 'تسجيل الخروج'
+                            ? t('تسجيل الخروج')
                             : 'يتاح بعد ربط المصادقة'
                     }
                 >
                     <LogOut size={21} strokeWidth={1.8} />
 
                     {!collapsed && (
-                        <span>تسجيل الخروج</span>
+                        <span>{t('تسجيل الخروج')}</span>
                     )}
                 </button>
             </div>

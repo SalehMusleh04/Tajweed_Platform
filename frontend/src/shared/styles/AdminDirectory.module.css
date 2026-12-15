@@ -140,7 +140,7 @@
 .rowAction,
 .iconButton {
     display: inline-flex;
-    min-block-size: 2.4rem;
+    min-block-size: 2.75rem;
     align-items: center;
     justify-content: center;
     gap: 0.35rem;
@@ -174,7 +174,7 @@
 
 .clear {
     justify-self: start;
-    text-decoration: underline;
+    text-decoration: none;
     text-underline-offset: 3px;
 }
 
@@ -185,16 +185,17 @@
 
 .iconButton {
     flex: none;
-    width: 2.5rem;
+    width: 2.75rem;
     padding-inline: 0;
     background: var(--color-ivory);
 }
 
-.primary:hover:enabled {
-    background: var(--color-sidebar-active);
+.primary:is(a, :enabled):hover {
+    background: var(--color-forest-hover);
+    color: var(--color-surface);
 }
 
-.secondary:hover:enabled,
+.secondary:is(a, :enabled):hover,
 .rowAction:hover:enabled,
 .iconButton:hover:enabled {
     background: var(--color-soft-surface);
@@ -222,7 +223,12 @@
 
 .table th,
 .table td {
-    padding: 0.8rem 0.75rem;
+    padding: 0.75rem;
+    vertical-align: middle;
+}
+
+.table td {
+    overflow-wrap: anywhere;
 }
 
 .table tbody tr + tr {

@@ -19,7 +19,7 @@ class UpdateTopicRequest extends FormRequest
                 'sometimes',
                 'required',
                 'string',
-                'max:255',
+                'max:100',
                 Rule::unique('topics', 'name')
                     ->ignore($this->route('topic')),
             ],

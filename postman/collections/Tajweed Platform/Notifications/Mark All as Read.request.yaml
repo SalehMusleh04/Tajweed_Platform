@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/notifications/read-all"
+method: PATCH
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the notifications contract', () => {
+          pm.response.to.have.status(204);
+      });
+order: 4000

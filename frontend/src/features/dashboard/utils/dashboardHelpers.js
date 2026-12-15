@@ -4,8 +4,8 @@ export function todayInAmman() {
     return new Intl.DateTimeFormat('en-CA', { timeZone: reportingTimezone }).format(new Date())
 }
 
-export function formatMonth(month) {
-    return new Intl.DateTimeFormat('ar-JO', {
+export function formatMonth(month, locale = 'ar') {
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ar-JO', {
         month: 'short', year: 'numeric', calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC',
     }).format(new Date(`${month}-01T00:00:00Z`))
 }
@@ -17,8 +17,8 @@ export function formatCurrency(value) {
     })
 }
 
-export function formatDate(date) {
-    return new Intl.DateTimeFormat('ar-JO', {
+export function formatDate(date, locale = 'ar') {
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ar-JO', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',

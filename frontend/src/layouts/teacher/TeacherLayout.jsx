@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
+import { useOutletContext } from 'react-router-dom'
 
 import AdminLayout from '../admin/AdminLayout'
 import { teacherNavigation } from './teacherNavigation'
@@ -27,14 +27,4 @@ export default function TeacherLayout() {
             profilePath: '/teacher/profile',
         }}
     />
-}
-
-export function TeacherPagePlaceholder({ path, title }) {
-    return <section className="rounded-card border border-line bg-surface p-6">
-        <h1 className="text-2xl font-extrabold text-forest">{title}</h1>
-        <p className="mt-2 text-muted">هذه الصفحة قيد التطوير.</p>
-        {path === 'profile' && <Link to="/account" className="mt-4 inline-block font-bold text-forest underline">
-            متابعة طلب اعتماد المعلّم
-        </Link>}
-    </section>
 }

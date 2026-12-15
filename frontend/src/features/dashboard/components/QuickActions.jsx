@@ -1,3 +1,4 @@
+import { useLocale } from '../../../shared/i18n/locale'
 import { Link } from 'react-router-dom'
 
 import {
@@ -43,11 +44,12 @@ const actions = [
 ]
 
 function QuickActions() {
+    const { t } = useLocale()
     return (
         <section className="rounded-card border border-line bg-surface p-5">
 
             <h2 className="text-lg font-bold">
-                إجراءات سريعة
+                {t('إجراءات سريعة')}
             </h2>
 
             <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
@@ -64,7 +66,7 @@ function QuickActions() {
                             className="shrink-0 text-forest"
                         />
 
-                        <span>{label}</span>
+                        <span>{t(label)}</span>
 
                     </Link>
                 ))}

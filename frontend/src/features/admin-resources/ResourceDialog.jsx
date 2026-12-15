@@ -1,3 +1,4 @@
+import { useLocale } from '../../shared/i18n/locale'
 import { useRef, useState } from 'react'
 
 import useRequest from '../../shared/api/useRequest'
@@ -7,6 +8,8 @@ import styles from '../../shared/styles/AdminDirectory.module.css'
 import { readFormValues } from '../../shared/utils/formValues'
 import { getRefundEligibility, getResourceDetail, writeResource } from './resourceApi'
 import { readValue } from './resourcePages'
+import axiosClient from '../../shared/api/axiosClient'
+import CurriculumLessonSection from './CurriculumLessonSection'
 
 const refundReasons = {
     'Payment is not successful': 'الدفعة غير ناجحة.',
@@ -21,6 +24,7 @@ const refundReasons = {
 }
 
 function InputField({ field, record, creating, invalid, disabled }) {
+    const { t } = useLocale()
     const { name, label, type = 'text', options, required, maxLength, step, min, max } = field
     const value = record?.[name] ?? field.defaultValue ?? ''
     const props = { name, required, disabled, 'aria-invalid': invalid || undefined }
@@ -28,16 +32,16 @@ function InputField({ field, record, creating, invalid, disabled }) {
 
     if (type === 'checkbox') {
         return <label className="flex items-center gap-2 text-sm font-bold">
-            <input type="checkbox" name={name} defaultChecked={Boolean(value)} disabled={disabled} />{label}
+            <input type="checkbox" name={name} defaultChecked={Boolean(value)} disabled={disabled} />{t(label)}
         </label>
     }
 
     return (
         <label className="grid gap-1 text-sm font-bold">
-            {label}
+            {t(label)}
             {options ? <select className={classes} {...props} defaultValue={value}>
-                <option value="" disabled>اختر</option>
-                {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+                <option value="" disabled>{t('اختر')}</option>
+                {options.map(([id, text]) => <option key={id} value={id}>{t(text)}</option>)}
             </select> : type === 'textarea' ? (
                 <textarea className={styles.reason} {...props} rows={3} defaultValue={value} maxLength={maxLength} />
             ) : (
@@ -49,6 +53,7 @@ function InputField({ field, record, creating, invalid, disabled }) {
 }
 
 function ResourceDialogContent({ resource, config, selection, onClose, onChanged }) {
+    const { t } = useLocale()
     const creating = selection === 'create'
     const saving = useRef(false)
     const request = useRequest(getResourceDetail, creating ? null : resource + '|' + selection)
@@ -127,29 +132,32 @@ function ResourceDialogContent({ resource, config, selection, onClose, onChanged
         ] : []),
         ...(config.actions?.(record) ?? []),
     ] : []
-    const heading = creating ? operation.label : record ? readValue(record, config.columns[0][1]) : null
+    const heading = creating ? t(operation.label) : record ? readValue(record, config.columns[0][1]) : null
 
     return (
-        <ModalDialog title={heading || 'التفاصيل'} closeLabel="إغلاق التفاصيل" busy={busy} onClose={onClose}>
+        <ModalDialog title={heading || t('التفاصيل')} closeLabel="إغلاق التفاصيل" busy={busy} onClose={onClose}>
 
-            {!creating && request.loading && <p role="status">جارٍ تحميل التفاصيل…</p>}
+            {!creating && request.loading && <p role="status">{t('جارٍ تحميل التفاصيل…')}</p>}
             {!creating && request.error && <p role="alert" className="text-danger">
-                تعذّر تحميل التفاصيل. <button type="button" className="underline" onClick={request.refetch}>إعادة المحاولة</button>
+                تعذّر تحميل التفاصيل. <button type="button" className="underline" onClick={request.refetch}>{t('إعادة المحاولة')}</button>
             </p>}
             {record && !operation?.editor && (
                 <>
                     <dl className={styles.detailsGrid}>
                         {config.columns.slice(1).map(([label, key]) => (
-                            <div key={label}><dt>{label}</dt><dd className="wrap-anywhere">{readValue(record, key) ?? '—'}</dd></div>
+                            <div key={label}><dt>{t(label)}</dt><dd className="wrap-anywhere">{readValue(record, key) ?? '—'}</dd></div>
                         ))}
                     </dl>
                     {config.details.map(([label, key]) => {
                         const value = readValue(record, key)
                         return value == null || value === '' ? null : (
-                            <section className={styles.detailsText} key={label}><h3>{label}</h3><p dir="auto">{value}</p></section>
+                            <section className={styles.detailsText} key={label}><h3>{t(label)}</h3><p dir="auto">{value}</p></section>
                         )
                     })}
                     {record.warning && <p role="status" className="text-warning">{record.warning}</p>}
+                    {resource === 'parent-verifications' && record.has_document && <a className={styles.secondary}
+                        href={axiosClient.getUri({ url: `/api/admin/parent-verifications/${record.id}/document` })}
+                        target="_blank" rel="noopener">{t('تنزيل مستند الهوية')}</a>}
                 </>
             )}
 
@@ -157,12 +165,14 @@ function ResourceDialogContent({ resource, config, selection, onClose, onChanged
                 <div className="flex flex-wrap gap-2 border-t border-line pt-4">
                     {commands.map((action) => <button type="button" key={action.label}
                         className={action.danger ? styles.secondary : styles.primary} onClick={() => choose(action)}>
-                        {action.label}
+                        {t(action.label)}
                     </button>)}
                     {config.check && record && <button type="button" className={styles.secondary} disabled={busy}
-                        onClick={checkPayment}>{busy ? 'جارٍ الفحص…' : 'فحص أهلية الاسترداد'}</button>}
+                        onClick={checkPayment}>{t(busy ? 'جارٍ الفحص…' : 'فحص أهلية الاسترداد')}</button>}
                 </div>
             )}
+
+            {!operation && resource === 'topics' && record && <CurriculumLessonSection topic={record} />}
 
             {eligibility && <p role="status" className="rounded-control bg-ivory p-3 text-sm">
                 {eligibility.eligible ? 'الدفعة مؤهلة للاسترداد حسب قواعد المنصة.'
@@ -178,10 +188,10 @@ function ResourceDialogContent({ resource, config, selection, onClose, onChanged
                     invalid={Boolean(invalidFields[field.name])} disabled={busy} />)}
                 <div className="flex flex-wrap gap-2">
                     <button type="submit" className={operation.danger ? styles.danger : styles.primary} disabled={busy}>
-                        {busy ? 'جارٍ الحفظ…' : operation.editor ? 'حفظ' : 'تأكيد ' + operation.label}
+                        {busy ? 'جارٍ الحفظ…' : operation.editor ? t('حفظ') : t('تأكيد') + ' ' + t(operation.label)}
                     </button>
                     <button type="button" className={styles.secondary} disabled={busy}
-                        onClick={creating ? onClose : () => choose(null)}>إلغاء</button>
+                        onClick={creating ? onClose : () => choose(null)}>{t('إلغاء')}</button>
                 </div>
             </form>}
             <FormFeedback message={error} details={operation?.fields?.filter(({ name }) => invalidFields[name])

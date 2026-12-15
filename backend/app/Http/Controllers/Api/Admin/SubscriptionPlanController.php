@@ -30,7 +30,7 @@ class SubscriptionPlanController extends Controller
             $query->where('duration_months', $request->duration_months);
         }
 
-        $plans = $query->get();
+        $plans = $query->orderByDesc('id')->get();
 
         return response()->json([
             'data' => $plans,

@@ -8,7 +8,7 @@ headers:
 body:
   type: json
   content: |
-    {"title":"عنوان محدّث","duration_minutes":45,"price_credits":"3.00"}
+    {"duration_minutes":45,"price_credits":"3.00"}
 scripts:
   - type: afterResponse
     language: text/javascript

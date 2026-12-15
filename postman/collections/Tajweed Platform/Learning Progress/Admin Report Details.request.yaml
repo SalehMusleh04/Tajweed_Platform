@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/admin/progress-reports/{{report_id}}"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Progress and safeguarding response', () => {
+        pm.response.to.have.status(200); pm.expect(pm.response.json().data).to.have.property('understanding_level');
+      });
+order: 4000

@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/api/teacher/topics/{{teacher_topic_id}}/curriculum-lessons"
+method: GET
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Returns the available curriculum titles', () => {
+          pm.response.to.have.status(200);
+          const titles = pm.response.json().data;
+          pm.expect(titles).to.be.an('array');
+          for (const lesson of titles) {
+              pm.expect(String(lesson.topic_id)).to.equal(String(pm.variables.get('teacher_topic_id')));
+          }
+      });
+order: 3500

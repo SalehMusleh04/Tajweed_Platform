@@ -11,6 +11,7 @@ export default function TeacherSession() {
     const [invalid, setInvalid] = useState(null)
     const [loggingOut, setLoggingOut] = useState(false)
     const [logoutError, setLogoutError] = useState(false)
+    const [teacherUpdates, setTeacherUpdates] = useState(null)
 
     useEffect(() => {
         const invalidate = (event) => setInvalid(event.detail)
@@ -56,5 +57,5 @@ export default function TeacherSession() {
         </div>
     }
 
-    return <Outlet context={{ teacher: session.data, signOut, loggingOut, logoutError }} />
+    return <Outlet context={{ teacher: { ...session.data, ...teacherUpdates }, setTeacherUpdates, signOut, loggingOut, logoutError }} />
 }

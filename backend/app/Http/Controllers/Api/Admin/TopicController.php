@@ -7,6 +7,7 @@ use App\Http\Requests\Api\Admin\Topic\StoreTopicRequest;
 use App\Http\Requests\Api\Admin\Topic\UpdateTopicRequest;
 use App\Models\Topic;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class TopicController extends Controller
 {
@@ -25,7 +26,7 @@ class TopicController extends Controller
         $query->where('level', $request->level);
     }
 
-    $topics = $query->get();
+    $topics = $query->orderByDesc('id')->get();
 
     return response()->json([
         'data' => $topics,
@@ -62,7 +63,15 @@ class TopicController extends Controller
     UpdateTopicRequest $request,
     Topic $topic
 ) {
-    $topic->update($request->validated());
+    $topic = DB::transaction(function () use ($request, $topic) {
+        $record = Topic::query()->lockForUpdate()->findOrFail($topic->id);
+        $record->fill($request->validated());
+        abort_if($record->isDirty(['name', 'level'])
+            && ($record->lessons()->exists() || $record->curriculumLessons()->exists()),
+            409, 'هذا الموضوع مرتبط بدروس.');
+        $record->save();
+        return $record;
+    }, attempts: 3);
 
     return response()->json([
         'message' => 'Topic updated successfully',
@@ -75,13 +84,12 @@ class TopicController extends Controller
      */
     public function destroy(Topic $topic)
 {
-    if ($topic->lessons()->exists()) {
-            return response()->json([
-                'message' => 'Cannot delete a topic that contains lessons'
-            ], 409);
-        }
-        
-    $topic->delete();
-    return response()->noContent();
+    return DB::transaction(function () use ($topic) {
+        $record = Topic::query()->lockForUpdate()->findOrFail($topic->id);
+        abort_if($record->lessons()->exists() || $record->curriculumLessons()->exists(),
+            409, 'لا يمكن حذف موضوع مرتبط بدروس.');
+        $record->delete();
+        return response()->noContent();
+    }, attempts: 3);
 }
 }

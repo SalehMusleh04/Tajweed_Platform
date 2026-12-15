@@ -1,24 +1,28 @@
 .dashboard {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--dashboard-gap, 20px);
 
     min-width: 0;
 
     container-type: inline-size;
 }
 
+.teacherDashboard {
+    --dashboard-gap: 1.25rem;
+}
+
 .overviewGrid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-    gap: 20px;
+    align-items: start;
+    gap: var(--dashboard-gap, 20px);
 }
 
 .analytics {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: var(--dashboard-gap, 20px);
 
     min-width: 0;
 }
@@ -26,7 +30,7 @@
 .chartsGrid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: var(--dashboard-gap, 20px);
 }
 
 @container (min-width: 760px) {

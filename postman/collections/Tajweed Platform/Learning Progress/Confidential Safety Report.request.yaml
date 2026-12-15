@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/api/account/safety-reports"
+method: POST
+headers:
+  Accept: application/json
+  Origin: http://localhost:5173
+  X-XSRF-TOKEN: "{{xsrf_token}}"
+body:
+  type: json
+  content: |
+    {"category":"lesson","description":"بلاغ تجريبي لا يُرسل إلا في بيئة الاختبار."}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Progress and safeguarding response', () => {
+        pm.response.to.have.status(201); pm.expect(pm.response.json().data).to.have.property('reference');
+      });
+order: 3000

@@ -1,3 +1,4 @@
+import { useLocale } from '../../../shared/i18n/locale'
 import { useRef, useState } from 'react'
 
 import ModalDialog from '../../../shared/components/ModalDialog'
@@ -13,6 +14,7 @@ const messages = {
 }
 
 export default function TeacherAvailabilityDialog({ period, selectedDay, days, onClose, onChanged }) {
+    const { t } = useLocale()
     const saving = useRef(false)
     const [busy, setBusy] = useState(false)
     const [errors, setErrors] = useState({})
@@ -65,28 +67,28 @@ export default function TeacherAvailabilityDialog({ period, selectedDay, days, o
         return errors[name] && <span id={`availability-${name}-error`} className="sr-only">{messages[name]}</span>
     }
 
-    return <ModalDialog compact title={period ? 'تعديل فترة التوفر' : 'إضافة فترة توفر'} busy={busy} onClose={onClose}>
+    return <ModalDialog compact title={t(period ? 'تعديل فترة التوفر' : 'إضافة فترة توفر')} busy={busy} onClose={onClose}>
         <FormFeedback message={error} details={Object.keys(errors).map((field) => messages[field])} />
         <form hidden={confirmDelete} onSubmit={submit} className={confirmDelete ? '' : 'grid gap-4'}>
             <fieldset disabled={busy} className="grid min-w-0 gap-4">
                 <label className="grid gap-1.5 text-sm font-bold">
-                    اليوم
+                    {t('اليوم')}
                     <select {...fieldProps('day_of_week')} className={styles.select}
                         defaultValue={period?.day_of_week ?? selectedDay ?? ''}>
-                        <option value="" disabled>اختر يومًا</option>
-                        {days.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        <option value="" disabled>{t('اختر يومًا')}</option>
+                        {days.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
                     </select>
                     {fieldError('day_of_week')}
                 </label>
                 <div className="grid gap-3 sm:grid-cols-2">
                     <label className="grid gap-1.5 text-sm font-bold">
-                        من الساعة
+                        {t('من الساعة')}
                         <input {...fieldProps('start_time')} type="time" step={60} dir="ltr" className={styles.select}
                             defaultValue={period?.start_time.slice(0, 5)} />
                         {fieldError('start_time')}
                     </label>
                     <label className="grid gap-1.5 text-sm font-bold">
-                        إلى الساعة
+                        {t('إلى الساعة')}
                         <input {...fieldProps('end_time')} type="time" step={60} dir="ltr" className={styles.select}
                             defaultValue={period?.end_time.slice(0, 5)} />
                         {fieldError('end_time')}
@@ -94,21 +96,21 @@ export default function TeacherAvailabilityDialog({ period, selectedDay, days, o
                 </div>
             </fieldset>
             <div className="flex flex-wrap gap-2">
-                <button type="submit" className={styles.primary} disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ الفترة'}</button>
-                <button type="button" className={styles.secondary} disabled={busy} onClick={onClose}>إلغاء</button>
+                <button type="submit" className={styles.primary} disabled={busy}>{t(busy ? 'جارٍ الحفظ…' : 'حفظ الفترة')}</button>
+                <button type="button" className={styles.secondary} disabled={busy} onClick={onClose}>{t('إلغاء')}</button>
             </div>
         </form>
         {period && (confirmDelete ? <section aria-label="تأكيد حذف الفترة" className="grid gap-3">
-            <p className="text-sm">هل تريد حذف هذه الفترة من جدول التوفر الأسبوعي؟ تبقى الحجوزات القائمة في مواعيدها.</p>
+            <p className="text-sm">{t('هل تريد حذف هذه الفترة من جدول التوفر الأسبوعي؟ تبقى الحجوزات القائمة في مواعيدها.')}</p>
             <div className="flex flex-wrap gap-2">
                 <button type="button" className={styles.danger} disabled={busy}
                     onClick={() => change(() => removeTeacherAvailability(period.id), 'حُذفت فترة التوفر.')}>
-                    {busy ? 'جارٍ الحذف…' : 'تأكيد الحذف'}
+                    {t(busy ? 'جارٍ الحذف…' : 'تأكيد الحذف')}
                 </button>
                 <button type="button" className={styles.secondary} disabled={busy} onClick={() => {
                     setError('')
                     setConfirmDelete(false)
-                }}>العودة للتعديل</button>
+                }}>{t('العودة للتعديل')}</button>
             </div>
         </section> : <div className="flex flex-wrap gap-2 border-t border-line pt-4">
             <button type="button" className={styles.secondary} disabled={busy}
@@ -119,7 +121,7 @@ export default function TeacherAvailabilityDialog({ period, selectedDay, days, o
             <button type="button" className={`${styles.secondary} text-danger`} disabled={busy} onClick={() => {
                 setError('')
                 setConfirmDelete(true)
-            }}>حذف الفترة</button>
+            }}>{t('حذف الفترة')}</button>
         </div>)}
     </ModalDialog>
 }

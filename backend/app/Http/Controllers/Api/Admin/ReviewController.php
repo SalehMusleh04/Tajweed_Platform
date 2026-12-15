@@ -49,7 +49,7 @@ class ReviewController extends Controller
         }
 
         $reviews = $query
-            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
 
         return response()->json([

@@ -16,13 +16,13 @@ class LessonController extends Controller
         'status' => 'sometimes|required|in:pending,approved,rejected',
     ]);
 
-    $query = Lesson::with('topic', 'teacher');
+    $query = Lesson::with('topic', 'teacher', 'curriculumLesson');
 
     if ($request->filled('status')) {
         $query->where('status', $request->status);
     }
 
-    $lessons = $query->get();
+    $lessons = $query->orderByDesc('id')->get();
 
     return response()->json([
         'data' => $lessons,
@@ -30,7 +30,7 @@ class LessonController extends Controller
 }
 
 public function show(Lesson $lesson){
-     $lesson->load('topic','teacher');
+     $lesson->load('topic', 'teacher', 'curriculumLesson');
 
     return response()->json([
         'data' => $lesson,
