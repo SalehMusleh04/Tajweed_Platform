@@ -8,14 +8,13 @@ use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
 
-class ParentSchemaTest extends TestCase
+class RetirementMigrationTest extends TestCase
 {
-    public function test_parent_and_progress_migrations_preserve_existing_data_and_guard_rollback(): void
+    public function test_retirement_preserves_historical_records_and_blocks_pending_transitions(): void
     {
         $connection = DB::connection();
         $database = $connection->getDatabaseName();
@@ -32,8 +31,7 @@ class ParentSchemaTest extends TestCase
             fn ($path) => 'database/migrations/'.basename($path), glob(database_path('migrations/*.php'))
         ), fn ($path) => $path < $migrations[0] && ! str_contains($path, 'create_levels_table'));
         $this->assertSame(0, Artisan::call('migrate', ['--path' => array_values($baseline)]));
-        $admin = User::factory()->create(['role' => 'admin']);
-        $parent = User::factory()->create(['role' => 'parent']);
+        $parent = User::factory()->create(['role' => 'parent', 'status' => 'active']);
         $student = User::factory()->create(['role' => 'student', 'parent_id' => $parent->id]);
         $teacher = User::factory()->create(['role' => 'teacher']);
         $topic = DB::table('topics')->insertGetId(['name' => 'تجويد', 'level' => 'تأسيسي']);
@@ -52,25 +50,6 @@ class ParentSchemaTest extends TestCase
         $columns = array_keys($oldUsers[0]);
         $this->assertSame($oldUsers, DB::table('users')->orderBy('id')->get($columns)->map(fn ($row) => (array) $row)->all());
         $this->assertSame($oldBooking, (array) DB::table('bookings')->find($bookingId));
-        $this->assertNull($teacher->fresh()->verification_status);
-        $this->assertNull($parent->fresh()->verification_status);
-        $this->assertFalse($student->isManagedChild());
-        $this->assertTrue($student->hasIndependentCredentials());
-        $this->assertSame($parent->id, $student->parent->id);
-        $childFields = ['role' => 'student', 'parent_id' => $parent->id, 'email' => null, 'password' => null];
-        $children = User::factory()->count(2)->create($childFields);
-        $this->assertTrue($children[0]->isManagedChild());
-        $this->assertFalse($children[0]->hasIndependentCredentials());
-        $this->assertSame(3, $parent->children()->count());
-        $this->assertRejected(fn () => User::factory()->create(['email' => $student->email]));
-        $parent->fill(['parent_pin' => '111111', 'verification_status' => 'approved']);
-        $this->assertFalse($parent->isDirty());
-        $parent->forceFill(['parent_pin' => '123456', 'verification_status' => 'approved', 'verified_by' => $admin->id])->save();
-        $this->assertTrue(Hash::check('123456', $parent->parent_pin));
-        $this->assertArrayNotHasKey('parent_pin', $parent->toArray());
-        $this->assertSame($admin->id, $parent->verifier->id);
-        $this->assertRejected(fn () => DB::table('users')->where('id', $parent->id)->update(['verified_by' => 999999]));
-
         $booking = Booking::findOrFail($bookingId);
         $report = $booking->lessonProgress()->create(['understanding_level' => 'good', 'mastery_status' => 'in_progress']);
         $this->assertSame($bookingId, $report->booking->id);
@@ -78,22 +57,28 @@ class ParentSchemaTest extends TestCase
         $this->assertRejected(fn () => $booking->lessonProgress()->create($report->only(['understanding_level', 'mastery_status'])));
         $this->assertRejected(fn () => DB::table('lesson_progress')->where('id', $report->id)->update(['booking_id' => 999999]));
         $this->assertRejected(fn () => $booking->delete());
-        $progressMigration = require base_path($migrations[1]);
-        $usersMigration = require base_path($migrations[0]);
-        $this->assertBlocked(fn () => $progressMigration->down(), 'lesson progress');
-        $this->assertBlocked(fn () => $usersMigration->down(), 'nullable credentials');
-        $this->assertSame(1, LessonProgress::count());
-        $this->assertSame(2, User::whereNull('email')->count());
+        $paths = [
+            'database/migrations/2026_12_12_000003_add_parent_identity_document_path_to_users_table.php',
+            'database/migrations/2026_12_12_000004_add_managed_child_security_fields_to_users_table.php',
+        ];
+        $this->assertSame(0, Artisan::call('migrate', ['--path' => $paths]));
+        $retirement = require database_path('migrations/2026_12_16_120000_retire_delegated_access.php');
+        $parent->createToken('historic');
+        DB::table('sessions')->insert(['id' => 'historic', 'user_id' => $parent->id, 'payload' => '', 'last_activity' => 0]);
+        DB::table('users')->where('id', $student->id)->update(['child_transition' => '{}']);
+        $this->assertBlocked(fn () => $retirement->up(), 'unfinished account transitions');
+        $this->assertDatabaseHas('sessions', ['id' => 'historic']);
+        DB::table('users')->where('id', $student->id)->update(['child_transition' => null]);
+        $retirement->up();
 
-        $report->delete();
-        User::whereKey($children->modelKeys())->forceDelete();
-        $parent->forceFill(['parent_pin' => null, 'verification_status' => null, 'verified_by' => null])->save();
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => $migrations]));
-        $this->assertFalse(Schema::hasTable('lesson_progress'));
+        $this->assertDatabaseHas('users', ['id' => $parent->id, 'role' => 'parent', 'status' => 'inactive']);
+        $this->assertDatabaseHas('users', ['id' => $student->id, 'parent_id' => $parent->id]);
+        $this->assertDatabaseMissing('sessions', ['id' => 'historic']);
+        $this->assertSame(0, $parent->tokens()->count());
         $this->assertFalse(Schema::hasColumn('users', 'parent_pin'));
         $this->assertSame($oldBooking, (array) DB::table('bookings')->find($bookingId));
-        $this->assertRejected(fn () => User::factory()->create($childFields));
-        $this->assertRejected(fn () => User::factory()->create(['email' => $student->email]));
+        $this->assertSame($report->id, $booking->fresh()->lessonProgress->id);
+        $this->assertSame(1, LessonProgress::count());
     }
 
     private function assertRejected(callable $operation): void

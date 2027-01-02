@@ -49,7 +49,7 @@ class CurriculumController extends Controller
     public function progress(Request $request, LearningProgress $progress)
     {
         $student = $request->user();
-        abort_unless($student->role === 'student' && $student->hasIndependentCredentials() && !$student->isManagedChild(), 403);
+        abort_unless($student->role === 'student' && $student->hasIndependentCredentials(), 403);
         $topic = $request->validate(['topic_id' => 'required|integer|min:1'])['topic_id'];
         $record = $this->topics()->findOrFail($topic);
         $catalog = $record->curriculumLessons()->where('is_active', true)->orderBy('id')->pluck('id');

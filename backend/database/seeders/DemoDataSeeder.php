@@ -9,7 +9,7 @@ use RuntimeException;
 
 class DemoDataSeeder extends Seeder
 {
-    private const EMAIL_PATTERN = '/^demo\.(teacher|student|parent)\.[0-9]{2}@example\.test$/D';
+    private const EMAIL_PATTERN = '/^demo\.(teacher|student)\.[0-9]{2}@example\.test$/D';
 
     public function run(): void
     {
@@ -25,27 +25,19 @@ class DemoDataSeeder extends Seeder
 
         $password = config('demo_data.password');
         $previousPassword = config('demo_data.previous_password');
-        $pin = config('demo_data.parent_pin');
         if (!is_string($password) || strlen($password) < 12 || strlen($password) > 72
-            || str_contains($password, "\0") || !is_string($pin) || !preg_match('/^[0-9]{6}$/D', $pin)) {
-            throw new RuntimeException('Configure DEMO_DATA_PASSWORD and DEMO_PARENT_PIN locally before seeding.');
+            || str_contains($password, "\0")) {
+            throw new RuntimeException('Configure DEMO_DATA_PASSWORD locally before seeding.');
         }
 
-        DB::transaction(function () use ($password, $previousPassword, $pin): void {
+        DB::transaction(function () use ($password, $previousPassword): void {
             $users = DB::table('users')->orderBy('id')->lockForUpdate()->get();
             $demo = $users->where('role', '!=', 'admin');
-            $parents = $demo->where('role', 'parent')->keyBy('id');
             foreach ($demo as $user) {
-                if ($user->email === null && $user->password === null && $user->role === 'student') {
-                    $parent = $parents->get($user->parent_id);
-                    $identities = is_string($parent?->email) ? array_map(fn ($i) => DemoAccountsSeeder::childIdentity($parent->email, $i), range(0, 3)) : [];
-                    $identified = in_array($user->child_access_version, $identities, true) && !$user->child_independent_at;
-                } else {
                     $identified = is_string($user->email) && is_string($user->password)
                         && preg_match(self::EMAIL_PATTERN, $user->email, $matches) && $matches[1] === $user->role
                         && (password_verify($password, $user->password)
                             || (filled($previousPassword) && password_verify($previousPassword, $user->password)));
-                }
                 if (!$identified) {
                     throw new RuntimeException('Refresh halted. At least one account lacks the demo dataset identity.');
                 }
@@ -59,7 +51,7 @@ class DemoDataSeeder extends Seeder
             }
 
             $this->purge($demo->pluck('id')->all(), $demo->pluck('email')->filter()->all());
-            $cohort = (new DemoAccountsSeeder())->create($password, $pin);
+            $cohort = (new DemoAccountsSeeder())->create($password);
             (new DemoActivitySeeder())->create($cohort, $admin->id);
         });
     }
@@ -86,8 +78,7 @@ class DemoDataSeeder extends Seeder
             throw new RuntimeException('Refresh halted. An offering was not identified as seeded demo data.');
         }
         if (DB::table('messages')->exists() || DB::table('safety_reports')->where(fn ($query) =>
-            $query->whereNotIn('student_id', $ids)->orWhere('description', 'not like', '[DEMO] %'))->exists()
-            || DB::table('users')->whereIn('id', $ids)->whereNotNull('parent_identity_document_path')->exists()) {
+            $query->whereNotIn('student_id', $ids)->orWhere('description', 'not like', '[DEMO] %'))->exists()) {
             throw new RuntimeException('Refresh halted. Confidential records require separate review.');
         }
 

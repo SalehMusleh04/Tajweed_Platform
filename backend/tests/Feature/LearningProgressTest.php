@@ -8,7 +8,6 @@ use App\Services\BookingService;
 use App\Services\WorkflowNotifications;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class LearningProgressTest extends TestCase
@@ -22,39 +21,38 @@ class LearningProgressTest extends TestCase
 
     public function test_teacher_assesses_attended_booking_and_finalize_notifies_once(): void
     {
-        [$parent, $child] = $this->family();
+        $student = $this->student(['date_of_birth' => now()->subYears(16)]);
         $teacher = $this->teacher();
         [$lesson, $curriculum] = $this->offering($teacher);
-        $booking = $this->booking($child, $lesson, 'awaiting_approval');
+        $booking = $this->booking($student, $lesson, 'awaiting_approval');
         $url = "/api/teacher/bookings/{$booking->id}/progress";
         $this->actingAs($this->teacher(), 'web')->putJson($url, self::REPORT)->assertNotFound();
         $this->actingAs($teacher, 'web')->putJson($url, [...self::REPORT, 'mastery_status' => 'invalid'])->assertUnprocessable();
         $this->putJson($url, [...self::REPORT, 'understanding_level' => 'invalid'])->assertUnprocessable();
-        $reportId = $this->putJson($url, [...self::REPORT, 'student_id' => $parent->id])->assertCreated()->json('data.id');
+        $this->putJson($url, [...self::REPORT, 'student_id' => $this->student()->id])->assertUnprocessable();
+        $reportId = $this->putJson($url, self::REPORT)->assertCreated()->json('data.id');
         $this->putJson($url, self::REPORT)->assertOk()->assertJsonPath('data.id', $reportId);
         $this->assertDatabaseCount('lesson_progress', 1);
         $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'teacher_feedback' => 'ملاحظة سابقة']);
-        $this->assertSame(0, $child->notifications()->where('type', 'like', 'progress.%')->count());
-        $overview = "/api/account/students/{$child->id}/progress";
-        $this->actingAs($parent, 'web')->getJson($overview)->assertOk()->assertJsonPath('data.assessed_sessions', 0);
+        $this->assertSame(0, $student->notifications()->where('type', 'like', 'progress.%')->count());
+        $overview = '/api/account/progress';
+        $this->actingAs($student, 'web')->getJson($overview)->assertOk()->assertJsonPath('data.assessed_sessions', 0);
         $this->getJson($overview.'/reports/'.$reportId)->assertNotFound();
         app(BookingService::class)->complete($booking);
         $this->getJson($overview)->assertOk()->assertJsonPath('data.learning_minutes', 30)->assertJsonPath('data.mastery.percentage', 100);
         $this->getJson($overview.'/reports/'.$reportId)->assertOk()->assertJsonPath('data.teacher_notes', self::REPORT['teacher_notes']);
-        foreach ([$child, $parent] as $recipient) {
-            $notices = $recipient->notifications()->where('type', 'like', 'progress.%')->get();
-            $this->assertCount(3, $notices);
-            $this->assertStringNotContainsString('نص خاص', $notices->toJson(JSON_UNESCAPED_UNICODE));
-        }
+        $notices = $student->notifications()->where('type', 'like', 'progress.%')->get();
+        $this->assertCount(3, $notices);
+        $this->assertStringNotContainsString('نص خاص', $notices->toJson(JSON_UNESCAPED_UNICODE));
 
         $this->actingAs($teacher, 'web')->putJson($url, [...self::REPORT, 'teacher_notes' => 'تحديث'])->assertOk();
         $this->putJson($url, [...self::REPORT, 'teacher_notes' => 'تحديث ثانٍ'])->assertOk();
-        $this->assertSame(1, $parent->notifications()->where('type', 'progress.updated')->count());
-        $this->assertSame(1, $child->notifications()->where('type', 'progress.mastered')->count());
+        $this->assertSame(1, $student->notifications()->where('type', 'progress.updated')->count());
+        $this->assertSame(1, $student->notifications()->where('type', 'progress.mastered')->count());
         $this->assertDatabaseHas('curriculum_lessons', ['id' => $curriculum]);
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
         $this->actingAs($admin, 'web')->getJson('/api/admin/progress-reports?'.http_build_query([
-            'student_id' => $child->id, 'teacher_id' => $teacher->id, 'level' => 'تأسيسي', 'mastery_status' => 'mastered',
+            'student_id' => $student->id, 'teacher_id' => $teacher->id, 'level' => 'تأسيسي', 'mastery_status' => 'mastered',
         ]))->assertOk()->assertJsonPath('data.0.id', $reportId);
         $this->getJson('/api/admin/progress-reports/'.$reportId)->assertOk()->assertJsonPath('data.teacher_id', $teacher->id);
         $this->putJson('/api/admin/progress-reports/'.$reportId, self::REPORT)->assertMethodNotAllowed();
@@ -95,56 +93,26 @@ class LearningProgressTest extends TestCase
         $this->putJson("/api/teacher/bookings/{$future->id}/progress", self::REPORT)->assertConflict();
     }
 
-    public function test_child_mode_hides_finances_and_safety_reports_are_confidential(): void
+    public function test_independent_minor_financial_notices_are_visible_and_private(): void
     {
-        [$parent, $child] = $this->family();
-        [, $foreign] = $this->family();
-        $support = User::factory()->create(['role' => 'admin', 'status' => 'active']);
-        $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
-        config(['safeguarding.support_user_ids' => [$support->id], 'sanctum.stateful' => ['localhost:5173']]);
-        $this->actingAs($parent, 'web')->getJson("/api/account/students/{$foreign->id}/progress")->assertNotFound();
-        $this->postJson('/api/account/safety-reports', ['category' => 'safety', 'description' => 'اختبار'])->assertForbidden();
+        $student = $this->student(['date_of_birth' => now()->subYears(16)]);
         $notices = app(WorkflowNotifications::class);
-        $notices->send([$child->id], 'progress.created', 'تقرير', 'رسالة', 'progress', 1, 'test');
-        $notices->send([$child->id], 'payment.succeeded', 'دفعة', 'رسالة', 'payment', 1, 'test');
-        $payment = $child->notifications()->where('type', 'payment.succeeded')->firstOrFail();
-        $education = $child->notifications()->where('type', 'progress.created')->firstOrFail();
-        $headers = ['Origin' => 'http://localhost:5173'];
-        $this->withSession(['managed_child' => ['id' => $child->id, 'version' => $child->child_access_version]]);
-        $this->getJson('/api/account/progress', $headers)->assertOk()->assertJsonMissingPath('data.credits');
-        $this->getJson("/api/account/students/{$child->id}/progress", $headers)->assertForbidden();
-        $url = '/api/account/family-mode/notifications';
-        $this->getJson($url.'/feed', $headers)->assertOk()
-            ->assertJsonPath('data.0.id', $education->id)->assertJsonMissingPath('data.0.data.entity_id');
-        $this->getJson($url.'/unread-count', $headers)->assertOk()->assertJsonPath('data.unread_count', 1);
-        $this->getJson($url, $headers)->assertOk()->assertJsonPath('meta.unread_count', 1)->assertJsonCount(1, 'data');
-        $this->getJson($url.'/'.$payment->id, $headers)->assertNotFound();
-        $this->patchJson($url.'/'.$payment->id.'/read', [], $headers)->assertNotFound();
-        $this->patchJson($url.'/'.$education->id.'/read', [], $headers)->assertNoContent();
-        $this->patchJson($url.'/read-all', [], $headers)->assertNoContent();
+        $notices->send([$student->id], 'progress.created', 'Report', 'Message', 'progress', 1, 'test');
+        $notices->send([$student->id], 'payment.succeeded', 'Payment', 'Message', 'payment', 1, 'test');
+        $payment = $student->notifications()->where('type', 'payment.succeeded')->firstOrFail();
+        $education = $student->notifications()->where('type', 'progress.created')->firstOrFail();
+        $this->actingAs($student, 'web')->getJson('/api/account/progress')->assertOk()->assertJsonMissingPath('data.credits');
+        $url = '/api/notifications';
+        $this->getJson($url.'/unread-count')->assertOk()->assertJsonPath('data.unread_count', 2);
+        $this->getJson($url)->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson($url.'/'.$payment->id)->assertOk();
+        $this->patchJson($url.'/'.$payment->id.'/read')->assertNoContent();
+        $this->patchJson($url.'/'.$education->id.'/read')->assertNoContent();
+        $this->patchJson($url.'/read-all')->assertNoContent();
         $this->assertNull($payment->fresh()->read_at);
-        $reference = $this->postJson('/api/account/safety-reports', ['category' => 'safety', 'description' => 'بلاغ خاص'], $headers)
-            ->assertCreated()->json('data.reference');
-        $this->assertDatabaseHas('safety_reports', ['id' => $reference, 'student_id' => $child->id]);
-        $this->assertSame(0, $parent->notifications()->count());
-        $this->app['session']->forget('managed_child');
-        $this->actingAs($admin, 'web')->getJson('/api/admin/safety-reports/'.$reference)->assertForbidden();
-        auth()->forgetGuards();
-        $this->actingAs($parent, 'web')->getJson('/api/admin/safety-reports/'.$reference)->assertForbidden();
-        auth()->forgetGuards();
-        $this->actingAs($support, 'web')->getJson('/api/admin/safety-reports/'.$reference)->assertOk()->assertJsonPath('data.description', 'بلاغ خاص');
-        auth()->forgetGuards();
-        $child->forceFill(['child_independent_at' => now(), 'date_of_birth' => now()->subYears(14)])->saveQuietly();
-        $this->actingAs($parent, 'web')->getJson("/api/account/students/{$child->id}/progress")->assertNotFound();
-        $teacher = $this->teacher();
-        [$lesson] = $this->offering($teacher);
-        $booking = $this->booking($child, $lesson, 'completed');
-        $this->actingAs($teacher, 'web')->putJson("/api/teacher/bookings/{$booking->id}/progress", self::REPORT)->assertCreated();
-        $this->assertSame(0, $parent->notifications()->where('type', 'like', 'progress.%')->count());
-        $this->actingAs($child, 'web')->getJson('/api/account/progress')->assertOk()->assertJsonPath('data.assessed_sessions', 1);
     }
 
-    public function test_missing_assessment_reminder_is_deduplicated_and_direct_student_can_report(): void
+    public function test_missing_assessment_reminder_is_deduplicated(): void
     {
         $student = $this->student();
         $teacher = $this->teacher();
@@ -155,11 +123,6 @@ class LearningProgressTest extends TestCase
         $this->artisan('notifications:remind')->assertSuccessful();
         $this->assertSame(1, $teacher->notifications()->where('type', 'progress.reminder')->count());
         $this->assertSame(0, $student->notifications()->where('type', 'progress.reminder')->count());
-        $this->actingAs($student, 'web')->postJson('/api/account/safety-reports', [
-            'category' => 'conduct', 'description' => 'بلاغ طالب مستقل', 'booking_id' => $booking->id,
-        ])->assertCreated();
-        $this->assertDatabaseHas('safety_reports', ['student_id' => $student->id, 'booking_id' => $booking->id]);
-        $this->actingAs($teacher, 'web')->getJson('/api/admin/safety-reports')->assertForbidden();
     }
 
     public function test_student_progress_uses_canonical_mastery_and_paginates_private_activity(): void
@@ -202,14 +165,6 @@ class LearningProgressTest extends TestCase
     private function student(array $fields = []): User
     {
         return User::factory()->create(['role' => 'student', 'status' => 'active', 'date_of_birth' => now()->subYears(22), ...$fields]);
-    }
-
-    private function family(): array
-    {
-        $parent = User::factory()->create(['role' => 'parent', 'status' => 'active', 'verification_status' => 'approved']);
-        $child = $this->student(['parent_id' => $parent->id, 'email' => null, 'password' => null,
-            'date_of_birth' => now()->subYears(8), 'child_access_version' => (string) Str::uuid()]);
-        return [$parent, $child];
     }
 
     private function teacher(): User

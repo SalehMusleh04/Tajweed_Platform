@@ -7,6 +7,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Payment extends Model
 {
+    // Fixed checkout and reporting basis for USD subscription payments.
+    public const JOD_PER_USD = '0.709';
+
+    public static function usdPrice(string $jod): string
+    {
+        return bcadd(bcdiv($jod, self::JOD_PER_USD, 3), '0.005', 2);
+    }
+
+    public function amountInJod(): string
+    {
+        return $this->currency === 'USD'
+            ? bcadd(bcmul($this->amount, self::JOD_PER_USD, 4), '0.0005', 3)
+            : $this->amount;
+    }
+
     protected function casts(): array
     {
         return [

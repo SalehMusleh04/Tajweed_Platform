@@ -51,7 +51,8 @@ class TeacherStudentsTest extends TestCase
     public function test_feedback_can_be_edited_by_owning_teacher_and_read_by_eligible_participants(): void
     {
         [$teacher, $other] = User::factory()->count(2)->create(['role' => 'teacher', 'status' => 'active']);
-        [$parent, $unrelated] = User::factory()->count(2)->create(['role' => 'parent', 'status' => 'active']);
+        $parent = User::factory()->create(['role' => 'parent', 'status' => 'inactive']);
+        $unrelated = User::factory()->create(['role' => 'student', 'status' => 'active']);
         $student = User::factory()->create(['role' => 'student', 'status' => 'active', 'parent_id' => $parent->id]);
         $id = $this->booking($teacher, $student, 'completed', '2026-12-09 12:00:00');
         $waiting = $this->booking($teacher, $student, 'confirmed', '2026-12-10 12:00:00');
@@ -75,11 +76,6 @@ class TeacherStudentsTest extends TestCase
         $this->actingAs($student, 'web')->getJson($read)->assertExactJson($expected);
         $this->patchJson($write, ['teacher_feedback' => 'ملاحظة'])->assertForbidden();
         $this->actingAs($parent, 'web')->getJson($read)->assertForbidden();
-        $parent->forceFill(['verification_status' => 'approved'])->save();
-        $this->getJson($read)->assertNotFound();
-        $student->forceFill(['email' => null, 'password' => null])->save();
-        $this->getJson($read)->assertExactJson($expected);
-        $unrelated->forceFill(['verification_status' => 'approved'])->save();
         $this->actingAs($unrelated, 'web')->getJson($read)->assertNotFound();
     }
 

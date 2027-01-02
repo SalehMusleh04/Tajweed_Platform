@@ -18,7 +18,7 @@ class StudentFinanceTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'parent', 'status' => 'active']), 'web')
             ->getJson('/api/student/subscriptions')->assertForbidden();
         $this->actingAs($this->student(['date_of_birth' => now()->subYears(14)]), 'web')
-            ->getJson('/api/student/payments')->assertForbidden();
+            ->getJson('/api/student/payments')->assertOk();
         $this->actingAs($this->student(['email_verified_at' => null]), 'web')->getJson('/api/student/subscriptions')->assertForbidden();
 
         $student = $this->student();

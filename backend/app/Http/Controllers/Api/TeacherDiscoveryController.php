@@ -125,7 +125,7 @@ class TeacherDiscoveryController extends Controller
         ]);
         $viewer = $this->viewer($request, $lesson, (bool) ($data['trial'] ?? false));
         $week = CarbonImmutable::parse($data['week'], Booking::REPORTING_TIMEZONE);
-        $slots = in_array($viewer, ['trial_unavailable', 'guardian', 'restricted'], true) && !empty($data['trial']) ? []
+        $slots = in_array($viewer, ['trial_unavailable', 'restricted'], true) && !empty($data['trial']) ? []
             : $this->schedule->preview(collect([$teacher => [$lesson->duration_minutes]]), $week, 7, 7 * 96, $this->student($request));
 
         return response()->json(['data' => $slots[$teacher] ?? [], 'viewer' => $viewer])->header('Cache-Control', 'private, no-store');
@@ -168,7 +168,6 @@ class TeacherDiscoveryController extends Controller
             return 'trial_unavailable';
         }
         if (!$actor) return 'guest';
-        if ($actor->isMinorStudent()) return 'guardian';
         if (!$student) return 'restricted';
         return $trial && !$this->schedule->trialAvailable($lesson, $student) ? 'trial_unavailable' : 'student';
     }
@@ -218,8 +217,7 @@ class TeacherDiscoveryController extends Controller
     private function student(Request $request): ?int
     {
         $actor = $request->user('web');
-        return $actor?->role === 'student' && $actor->status === 'active'
-            && $actor->hasIndependentCredentials() && !$actor->isMinorStudent() ? $actor->id : null;
+        return $actor?->status === 'active' && $actor->isIndependentStudent() ? $actor->id : null;
     }
 
     private function filtersFrom(Request $request): array

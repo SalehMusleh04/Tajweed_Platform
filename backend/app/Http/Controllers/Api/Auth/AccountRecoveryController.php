@@ -78,7 +78,18 @@ class AccountRecoveryController extends Controller
     {
         $user = $request->user('web');
         abort_unless($this->supported($user), 403);
-        if (!$user->hasVerifiedEmail()) $user->notify((new VerifyPublicEmail())->locale($request->input('locale') === 'ar' ? 'ar' : 'en'));
+        if (!$user->hasVerifiedEmail()) {
+            try {
+                $user->notify((new VerifyPublicEmail())->locale($request->input('locale') === 'ar' ? 'ar' : 'en'));
+            } catch (Throwable $error) {
+                report($error);
+                return response()->json(['message' => 'email_delivery_unavailable'], 503);
+            }
+            $mailer = config('mail.default');
+            if (!app()->environment('testing') && in_array($mailer, ['log', 'array'], true)) {
+                return response()->json(['message' => 'email_delivery_unavailable'], 503);
+            }
+        }
 
         return response()->noContent();
     }

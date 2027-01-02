@@ -15,46 +15,43 @@ class SubscriptionPlanSeeder extends Seeder
     {
         $plans = [
             [
-                'name' => 'الباقة الشهرية',
+                'name' => 'باقة البداية',
                 'description' => 'اشتراك لمدة شهر واحد لتعلم القرآن الكريم والتجويد.',
                 'price_jod' => 20.000,
                 'credits' => 20,
                 'duration_months' => 1,
             ],
             [
-                'name' => 'الباقة الربع سنوية',
+                'name' => 'باقة التدرّج',
                 'description' => 'اشتراك لمدة 3 أشهر لتعلم القرآن الكريم والتجويد.',
                 'price_jod' => 55.000,
                 'credits' => 60,
                 'duration_months' => 3,
             ],
             [
-                'name' => 'الباقة نصف السنوية',
+                'name' => 'باقة الإتقان',
                 'description' => 'اشتراك لمدة 6 أشهر لتعلم القرآن الكريم والتجويد.',
                 'price_jod' => 105.000,
                 'credits' => 120,
                 'duration_months' => 6,
             ],
-            [
-                'name' => 'الباقة السنوية',
-                'description' => 'اشتراك لمدة 12 شهراً لتعلم القرآن الكريم والتجويد.',
-                'price_jod' => 200.000,
-                'credits' => 240,
-                'duration_months' => 12,
-            ],
         ];
 
+        $canonicalPlans = [];
         foreach ($plans as $plan) {
-            SubscriptionPlan::updateOrCreate(
-                ['name' => $plan['name']],
-                [
-                    'description' => $plan['description'],
-                    'price_jod' => $plan['price_jod'],
-                    'credits' => $plan['credits'],
-                    'duration_months' => $plan['duration_months'],
-                    'is_active' => true,
-                ]
-            );
+            $canonicalPlans[$plan['duration_months']] = SubscriptionPlan::query()
+                ->where('duration_months', $plan['duration_months'])
+                ->where('is_active', true)
+                ->first();
+        }
+
+        SubscriptionPlan::query()->whereIn('duration_months', [1, 3, 6, 12])->update(['is_active' => false]);
+
+        foreach ($plans as $plan) {
+            $subscriptionPlan = $canonicalPlans[$plan['duration_months']] ?? new SubscriptionPlan();
+            $subscriptionPlan->fill($plan);
+            $subscriptionPlan->is_active = true;
+            $subscriptionPlan->save();
         }
     }
 }

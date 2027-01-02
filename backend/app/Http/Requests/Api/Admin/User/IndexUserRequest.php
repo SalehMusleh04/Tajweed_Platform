@@ -25,7 +25,7 @@ class IndexUserRequest extends FormRequest
     {
        return [
             'search' => ['sometimes', 'string', 'max:100'],
-            'role' => ['sometimes', Rule::in(['student', 'teacher', 'parent', 'admin'])],
+            'role' => ['sometimes', Rule::in(['student', 'teacher', 'admin'])],
             'status' => ['sometimes', Rule::in(['pending', 'active', 'suspended', 'disabled'])],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],

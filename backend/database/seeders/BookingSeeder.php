@@ -15,7 +15,7 @@ class BookingSeeder extends Seeder
      */
     public function run(): void
     {
-        $parents = User::where('role', 'parent')->get();
+        $students = User::activeRoles()->adults()->where('role', 'student')->get();
 
         $teachers = User::whereHas('teacherProfile', function ($query) {
             $query->where('approval_status', 'approved');
@@ -25,9 +25,8 @@ class BookingSeeder extends Seeder
             return;
         }
 
-        foreach ($parents as $index => $parent) {
-            $student = $parent->children()->first();
-            $subscription = $parent->subscriptions()
+        foreach ($students as $index => $student) {
+            $subscription = $student->subscriptions()
                 ->where('status', 'active')
                 ->first();
 
@@ -57,7 +56,7 @@ class BookingSeeder extends Seeder
 
             foreach ($slots as $slot) {
                 DB::transaction(function () use (
-                    $parent, $student, $subscription, $lesson, $slot
+                    $student, $subscription, $lesson, $slot
                 ) {
                     $exists = Booking::where('student_id', $student->id)
                         ->where('lesson_id', $lesson->id)
@@ -70,7 +69,7 @@ class BookingSeeder extends Seeder
 
                     $booking = new Booking();
 
-                    $booking->booked_by_id = $parent->id;
+                    $booking->booked_by_id = $student->id;
                     $booking->student_id = $student->id;
                     $booking->lesson_id = $lesson->id;
                     $booking->subscription_id = $subscription->id;

@@ -30,7 +30,7 @@ class WorkflowNotificationsTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
         $teacher = User::factory()->create(['role' => 'teacher', 'status' => 'active']);
         $student = User::factory()->create(['role' => 'student', 'status' => 'active']);
-        $parent = User::factory()->create(['role' => 'parent', 'status' => 'active']);
+        $payer = User::factory()->create(['role' => 'student', 'status' => 'active', 'date_of_birth' => now()->subYears(25)]);
         $this->assertNotice($admin, 'teacher.registered');
         $profile = new TeacherProfile();
         $profile->forceFill(['user_id' => $teacher->id, 'approval_status' => 'pending'])->save();
@@ -69,21 +69,21 @@ class WorkflowNotificationsTest extends TestCase
 
         $plan = DB::table('subscription_plans')->insertGetId(['name' => 'خطة اختبارية', 'price_jod' => 20, 'credits' => 30]);
         $subscription = new Subscription();
-        $subscription->forceFill(['owner_id' => $parent->id, 'plan_id' => $plan, 'credits_total' => 30,
+        $subscription->forceFill(['owner_id' => $payer->id, 'plan_id' => $plan, 'credits_total' => 30,
             'starts_at' => now()->subMonth(), 'expires_at' => now()->addDays(2), 'status' => 'active'])->save();
-        $this->assertNotice($parent, 'subscription.active');
+        $this->assertNotice($payer, 'subscription.active');
         $payment = new Payment();
-        $payment->forceFill(['payer_id' => $parent->id, 'plan_id' => $plan,
+        $payment->forceFill(['payer_id' => $payer->id, 'plan_id' => $plan,
             'subscription_id' => $subscription->id, 'amount' => 20, 'status' => 'failed'])->save();
-        $this->assertNotice($parent, 'payment.failed');
+        $this->assertNotice($payer, 'payment.failed');
         $payment->status = 'succeeded';
         $payment->save();
-        $this->assertNotice($parent, 'payment.succeeded');
+        $this->assertNotice($payer, 'payment.succeeded');
         $booking = new Booking();
-        $booking->forceFill(['lesson_id' => $lesson->id, 'booked_by_id' => $parent->id, 'student_id' => $student->id,
+        $booking->forceFill(['lesson_id' => $lesson->id, 'booked_by_id' => $payer->id, 'student_id' => $student->id,
             'subscription_id' => $subscription->id, 'starts_at' => now()->addMinutes(35), 'ends_at' => now()->addMinutes(65),
             'status' => 'reserved', 'price_credits' => 4])->save();
-        foreach ([$teacher, $student, $parent] as $recipient) {
+        foreach ([$teacher, $student, $payer] as $recipient) {
             $this->assertNotice($recipient, 'booking.created');
         }
         $this->assertFalse($admin->notifications()->where('type', 'booking.created')->exists());
@@ -94,10 +94,10 @@ class WorkflowNotificationsTest extends TestCase
         }
         $this->artisan('notifications:remind')->assertSuccessful();
         $this->artisan('notifications:remind')->assertSuccessful();
-        foreach ([$teacher, $student, $parent] as $recipient) {
+        foreach ([$teacher, $student, $payer] as $recipient) {
             $this->assertSame(1, $recipient->notifications()->where('type', 'booking.reminder')->count());
         }
-        $this->assertSame(1, $parent->notifications()->where('type', 'subscription.expiring')->count());
+        $this->assertSame(1, $payer->notifications()->where('type', 'subscription.expiring')->count());
         $booking->forceFill(['starts_at' => now()->addMinutes(20), 'ends_at' => now()->addMinutes(50)])->save();
         $this->artisan('notifications:remind')->assertSuccessful();
         $this->assertSame(2, $student->notifications()->where('type', 'booking.reminder')->count());
@@ -110,13 +110,13 @@ class WorkflowNotificationsTest extends TestCase
         $booking->status = 'completed';
         $booking->save();
         $this->assertNotice($student, 'booking.dispute_resolved');
-        (new Review())->forceFill(['booking_id' => $booking->id, 'reviewer_id' => $parent->id,
+        (new Review())->forceFill(['booking_id' => $booking->id, 'reviewer_id' => $student->id,
             'teacher_id' => $teacher->id, 'rating' => 5])->save();
         $this->assertNotice($teacher, 'review.created');
         DB::table('subscriptions')->where('id', $subscription->id)->update(['expires_at' => now()->subDay()]);
         $this->artisan('subscriptions:expire')->assertSuccessful();
         $this->artisan('subscriptions:expire')->assertSuccessful();
-        $this->assertSame(1, $parent->notifications()->where('type', 'subscription.expired')->count());
+        $this->assertSame(1, $payer->notifications()->where('type', 'subscription.expired')->count());
 
         $notice = $student->unreadNotifications()->firstOrFail();
         $other = $teacher->unreadNotifications()->firstOrFail();
@@ -138,8 +138,9 @@ class WorkflowNotificationsTest extends TestCase
             'id' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'payment.succeeded',
             'data' => ['title' => 'عملية دفع', 'entity' => 'payment', 'entity_id' => $payment->id],
         ]);
-        $this->actingAs($minor, 'web')->getJson('/api/notifications')->assertOk()->assertJsonCount(0, 'data');
-        $this->patchJson("/api/notifications/{$financial->id}/read")->assertNotFound();
+        $this->actingAs($minor, 'web')->getJson('/api/notifications')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $financial->id);
+        $this->patchJson("/api/notifications/{$financial->id}/read")->assertNoContent();
 
         $ids = [];
         for ($i = 0; $i < 20; $i++) {

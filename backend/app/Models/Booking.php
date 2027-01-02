@@ -29,7 +29,6 @@ class Booking extends Model
     public function studentMeetingUrl(): ?string
     {
         return $this->status === 'confirmed' && $this->ends_at->isFuture()
-            && $this->starts_at->lte(now()->addMinutes(10))
             && preg_match('~^https://~i', (string) $this->meeting_url) ? $this->meeting_url : null;
     }
 

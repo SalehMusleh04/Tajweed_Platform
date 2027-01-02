@@ -27,7 +27,7 @@ class TeacherDiscovery
 
     public function teachers(array $filters = []): Builder
     {
-        return User::query()->where('role', 'teacher')->where('status', 'active')
+        return User::adults()->where('role', 'teacher')->where('status', 'active')
             ->whereRelation('teacherProfile', 'approval_status', 'approved')
             ->whereIn('id', $this->offerings($filters)->select('teacher_id'))
             ->when($filters['gender'] ?? null, fn ($query, $gender) => $query->where('gender', $gender))

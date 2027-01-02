@@ -11,8 +11,11 @@ use App\Models\Booking;
 use App\Models\Subscription;
 use App\Models\Payment;
 use App\Models\Review;
+use App\Models\Payout;
+use App\Models\RefundRequest;
 use App\Services\EarningsService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
@@ -32,15 +35,13 @@ class DashboardController extends Controller
         $users = [
             'total_teachers' => User::where('role', 'teacher')->count(),
 
-            'total_students' => User::where('role', 'student')->count(),
+            'total_students' => User::activeRoles()->where('role', 'student')->count(),
 
-            'total_parents' => User::where('role', 'parent')->count(),
-
-            'active_students' => User::where('role', 'student')
+            'active_students' => User::activeRoles()->where('role', 'student')
                 ->where('status', 'active')
                 ->count(),
 
-            'suspended_students' => User::where('role', 'student')
+            'suspended_students' => User::activeRoles()->where('role', 'student')
                 ->where('status', 'suspended')
                 ->count(),
         ];
@@ -89,24 +90,18 @@ class DashboardController extends Controller
                 ->count(),
         ];
 
+        $totals = Payment::query()
+            ->whereIn('status', ['succeeded', 'refunded'])
+            ->whereIn('currency', ['JOD', 'USD'])
+            ->select('status')
+            ->selectRaw("SUM(CASE WHEN currency = 'USD' THEN ROUND(amount * ?, 3) ELSE amount END) AS total", [Payment::JOD_PER_USD])
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
         $financial = [
             'currency' => 'JOD',
-
-            'total_payments' => bcadd(
-                (string) Payment::where('status', 'succeeded')
-                    ->where('currency', 'JOD')
-                    ->sum('amount'),
-                '0',
-                3
-            ),
-
-            'total_refunds' => bcadd(
-                (string) Payment::where('status', 'refunded')
-                    ->where('currency', 'JOD')
-                    ->sum('amount'),
-                '0',
-                3
-            ),
+            'total_payments' => bcadd((string) ($totals['succeeded'] ?? 0), '0', 3),
+            'total_refunds' => bcadd((string) ($totals['refunded'] ?? 0), '0', 3),
 
             'total_lesson_revenue' => $earnings['total_revenue'],
 
@@ -131,6 +126,8 @@ class DashboardController extends Controller
             'disputed_bookings' => $bookings['disputed_bookings'],
 
             'awaiting_approval_bookings' => $bookings['awaiting_approval_bookings'],
+            'pending_payouts' => Schema::hasTable('payouts') ? Payout::where('status', 'pending')->count() : 0,
+            'pending_refund_requests' => Schema::hasTable('refund_requests') ? RefundRequest::where('status', 'pending')->count() : 0,
         ];
 
         return response()->json([

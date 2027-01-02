@@ -157,7 +157,7 @@ class TeacherDiscoveryTest extends TestCase
             ->assertJsonPath('data.0.first_slot.starts_at', '2026-12-14T10:30:00.000000Z');
     }
 
-    public function test_ratings_use_real_reviews_and_minor_trial_eligibility_is_unknown(): void
+    public function test_ratings_use_real_reviews_and_independent_minor_students_can_browse(): void
     {
         $teacher = $this->teacher([], ['offers_free_trial' => true]);
         [, $lesson] = $this->offer($teacher, 'موضوع تقييم');
@@ -173,8 +173,8 @@ class TeacherDiscoveryTest extends TestCase
             'teacher_id' => $teacher->id, 'rating' => 4, 'comment' => 'تعليق خاص بالفحص']);
 
         $this->actingAs($student, 'web')->getJson('/api/teacher-discovery?rating=4&sort=rating')->assertOk()
-            ->assertJsonPath('viewer', 'restricted')->assertJsonPath('total', 1)->assertJsonPath('data.0.rating', 4)
-            ->assertJsonPath('data.0.reviews', 1)->assertJsonPath('data.0.trial_eligible', null)
+            ->assertJsonPath('viewer', 'student')->assertJsonPath('total', 1)->assertJsonPath('data.0.rating', 4)
+            ->assertJsonPath('data.0.reviews', 1)->assertJsonPath('data.0.trial_eligible', true)
             ->assertJsonMissingPath('data.0.meeting_url')->assertJsonMissingPath('data.0.reviewer_id');
         $this->getJson('/api/teacher-discovery?sort=reviews')->assertOk()
             ->assertJsonPath('data.0.id', $teacher->id)->assertJsonPath('data.1.rating', null);
@@ -219,7 +219,7 @@ class TeacherDiscoveryTest extends TestCase
         DB::table('subscriptions')->where('id', $subscription)->update(['credits_reserved' => 4]);
         $this->getJson($check)->assertOk()->assertJsonPath('data.status', 'ready');
         $minor = User::factory()->create(['role' => 'student', 'status' => 'active', 'date_of_birth' => '2012-01-01']);
-        $this->actingAs($minor, 'web')->getJson($check)->assertOk()->assertJsonPath('data.status', 'guardian');
+        $this->actingAs($minor, 'web')->getJson($check)->assertOk()->assertJsonPath('data.status', 'no_subscription');
         $this->assertDatabaseCount('bookings', 0);
         $this->assertDatabaseHas('subscriptions', ['id' => $subscription, 'credits_reserved' => 4, 'credits_used' => 0]);
     }

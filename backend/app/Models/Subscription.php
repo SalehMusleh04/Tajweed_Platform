@@ -20,6 +20,8 @@ class Subscription extends Model
             'credits_used' => 'decimal:2',
             'starts_at' => 'datetime',
             'expires_at' => 'datetime',
+            'cancel_at' => 'datetime',
+            'auto_renew' => 'boolean',
         ];
     }
 

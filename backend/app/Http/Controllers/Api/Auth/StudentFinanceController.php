@@ -35,7 +35,9 @@ class StudentFinanceController extends Controller
             'current' => $current ? $this->subscription($current) : null,
             'history' => $history,
             'pending_payment' => $pending?->only(['id']),
-            'can_purchase' => !$hasCurrentTerm && !$pending,
+            // An unfinished checkout is not a subscription and must not lock
+            // the student out of choosing another plan.
+            'can_purchase' => !$hasCurrentTerm,
         ]]);
     }
 

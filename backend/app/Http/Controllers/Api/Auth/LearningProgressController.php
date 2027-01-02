@@ -5,24 +5,22 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Services\LearningProgress;
-use App\Services\ManagedChildren;
 use Illuminate\Http\Request;
 
 class LearningProgressController extends Controller
 {
-    public function __construct(private LearningProgress $progress, private ManagedChildren $children) {}
+    public function __construct(private LearningProgress $progress) {}
 
-    public function overview(Request $request, ?int $student = null)
+    public function overview(Request $request)
     {
-        return response()->json(['data' => $this->progress->overview($this->student($request, $student))])
+        return response()->json(['data' => $this->progress->overview($this->student($request))])
             ->header('Cache-Control', 'private, no-store');
     }
 
-    public function history(Request $request, ?int $student = null)
+    public function history(Request $request)
     {
-        $id = $this->student($request, $student);
-        $self = $student === null && $request->user()->role === 'student' && !$request->attributes->has('effective_child');
-        $feedback = $self && $request->boolean('feedback');
+        $id = $this->student($request);
+        $feedback = $request->boolean('feedback');
         $page = $this->progress->completed($id)
             ->when($feedback, fn ($query) => $query->where(fn ($query) => $query->has('lessonProgress')
                 ->orWhere(fn ($query) => $query->whereNotNull('teacher_feedback')->where('teacher_feedback', '<>', ''))))
@@ -31,8 +29,8 @@ class LearningProgressController extends Controller
             ->orderByDesc('ends_at')->orderByDesc('id')->paginate(15)->through(fn ($booking) => [
                 ...$booking->only(['id', 'starts_at', 'ends_at', 'is_trial']),
                 'title' => $booking->lesson->curriculumLesson?->title ?? $booking->lesson->title,
-                ...($self ? ['teacher' => $booking->lesson->teacher?->only(['first_name', 'last_name']),
-                    'teacher_feedback' => $booking->teacher_feedback] : []),
+                'teacher' => $booking->lesson->teacher?->only(['first_name', 'last_name']),
+                'teacher_feedback' => $booking->teacher_feedback,
                 'report' => $booking->lessonProgress?->only([
                     'id', 'understanding_level', 'mastery_status', 'teacher_notes', 'recommendations',
                 ]),
@@ -41,21 +39,16 @@ class LearningProgressController extends Controller
         return response()->json($page)->header('Cache-Control', 'private, no-store');
     }
 
-    public function recommendations(Request $request, ?int $student = null)
+    public function recommendations(Request $request)
     {
-        return response()->json($this->progress->finalized($this->student($request, $student))
+        return response()->json($this->progress->finalized($this->student($request))
             ->whereNotNull('recommendations')->where('recommendations', '<>', '')
             ->paginate(15)->through(LearningProgress::details(...)))->header('Cache-Control', 'private, no-store');
     }
 
     public function report(Request $request, int $report)
     {
-        return $this->readReport($request, null, $report);
-    }
-
-    public function childReport(Request $request, int $student, int $report)
-    {
-        return $this->readReport($request, $student, $report);
+        return $this->readReport($request, $report);
     }
 
     public function teacherReport(Request $request, int $booking)
@@ -74,6 +67,7 @@ class LearningProgressController extends Controller
             'mastery_status' => 'required|in:in_progress,mastered',
             'teacher_notes' => 'present|nullable|string|max:2000',
             'recommendations' => 'present|nullable|string|max:2000',
+            'student_id' => 'missing', 'teacher_id' => 'missing', 'booking_id' => 'missing',
         ]);
         [$report, $created] = $this->progress->save($request->user()->id, $booking, $fields);
 
@@ -114,27 +108,16 @@ class LearningProgressController extends Controller
         ]]);
     }
 
-    private function readReport(Request $request, ?int $student, int $report)
+    private function readReport(Request $request, int $report)
     {
-        $record = $this->progress->finalized($this->student($request, $student))->findOrFail($report);
+        $record = $this->progress->finalized($this->student($request))->findOrFail($report);
         return response()->json(['data' => LearningProgress::details($record)]);
     }
 
-    private function student(Request $request, ?int $id): int
+    private function student(Request $request): int
     {
-        $child = $request->attributes->get('effective_child');
-        if ($child) {
-            return $child->id;
-        }
         $actor = $request->user();
-        if ($id === null) {
-            abort_unless($actor->role === 'student' && !$actor->isManagedChild(), 403);
+            abort_unless($actor->role === 'student' && $actor->hasIndependentCredentials(), 403);
             return $actor->id;
-        }
-
-        abort_unless($actor->canManageChildren(), 403);
-        $child = $this->children->owned($actor, $id);
-        abort_unless($child->status === 'active', 404);
-        return $child->id;
     }
 }

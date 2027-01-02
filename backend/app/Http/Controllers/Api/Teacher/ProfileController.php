@@ -240,9 +240,12 @@ class ProfileController extends Controller
     {
         abort_unless($request->hasSession(), 419);
         $fields = $request->validate([
-            'current_password' => 'required|string',
+            'current_password' => 'required|string|max:72',
             'password' => 'required|string|min:8|max:72|confirmed|different:current_password',
         ]);
+        if (strlen($fields['current_password']) > 72 || str_contains($fields['current_password'], "\0")) {
+            throw ValidationException::withMessages(['current_password' => 'كلمة المرور الحالية غير صحيحة.']);
+        }
         if (strlen($fields['password']) > 72 || str_contains($fields['password'], "\0")) {
             throw ValidationException::withMessages(['password' => 'كلمة المرور غير صالحة.']);
         }

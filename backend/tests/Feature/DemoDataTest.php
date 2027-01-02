@@ -23,7 +23,7 @@ class DemoDataTest extends TestCase
             $this->markTestSkipped('Requires a disposable MariaDB demo test database.');
         }
         $this->assertSame([], Schema::getTables($database));
-        config(['demo_data.password' => bin2hex(random_bytes(16)), 'demo_data.parent_pin' => (string) random_int(100000, 999999)]);
+        config(['demo_data.password' => bin2hex(random_bytes(16))]);
         $migrations = array_filter(glob(database_path('migrations/*.php')), fn ($file) => ! str_contains($file, 'create_levels_table'));
         $this->assertSame(0, Artisan::call('migrate', ['--path' => array_values($migrations), '--realpath' => true]));
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
@@ -75,11 +75,11 @@ class DemoDataTest extends TestCase
     private function assertDataset(string $preserved): void
     {
         $this->assertSame($preserved, $this->snapshot());
-        foreach (['teacher' => 20, 'student' => 80, 'parent' => 15] as $role => $count) {
+        foreach (['teacher' => 20, 'student' => 80] as $role => $count) {
             $this->assertSame($count, DB::table('users')->where('role', $role)->count());
         }
         foreach (['lessons' => 180, 'bookings' => 600, 'reviews' => 150, 'subscriptions' => 100,
-            'payments' => 110, 'teacher_availabilities' => 80, 'lesson_progress' => 250, 'safety_reports' => 5] as $table => $count) {
+            'payments' => 110, 'teacher_availabilities' => 80, 'lesson_progress' => 250, 'safety_reports' => 0] as $table => $count) {
             $this->assertSame($count, DB::table($table)->count());
         }
         foreach (['users' => 3, 'teacher_profiles' => 4, 'lessons' => 3,
@@ -102,15 +102,13 @@ class DemoDataTest extends TestCase
             ->orWhereRaw("credits_reserved <> (SELECT COALESCE(SUM(price_credits), 0) FROM bookings WHERE subscription_id=s.id AND status IN ('reserved','confirmed','awaiting_approval','disputed'))")
             ->orWhereRaw("credits_used <> (SELECT COALESCE(SUM(CASE WHEN status='cancelled' THEN cancellation_penalty_credits ELSE price_credits END), 0) FROM bookings WHERE subscription_id=s.id AND (status IN ('completed','cancelled') OR (status='no_show' AND no_show_party='student')))")
             ->exists());
-        $this->assertSame(30, DB::table('users')->where('role', 'student')->whereNull('email')->whereNull('password')->count());
-        $this->assertSame(50, DB::table('users')->where('role', 'student')->whereNotNull('email')->count());
-        $this->assertSame(2, DB::table('users')->whereNotNull('child_independent_at')->count());
-        $this->assertGreaterThanOrEqual(390, DB::table('notifications')->count());
+        $this->assertFalse(DB::table('users')->where('role', 'student')->whereNull('email')->exists());
+        $this->assertFalse(DB::table('users')->where('role', 'student')->whereNull('password')->exists());
+        $this->assertGreaterThanOrEqual(372, DB::table('notifications')->count());
         $this->assertFalse(DB::table('payments as p')->join('users as u', 'u.id', '=', 'p.checkout_child_id')
-            ->where('u.role', '!=', 'student')->orWhereRaw("u.email IS NOT NULL AND u.date_of_birth > DATE_SUB(CURDATE(), INTERVAL 18 YEAR)")
-            ->orWhereRaw("p.payer_id <> IF(u.email IS NULL, u.parent_id, u.id)")
+            ->where('u.role', '!=', 'student')->orWhereRaw("u.date_of_birth > DATE_SUB(CURDATE(), INTERVAL 18 YEAR)")
+            ->orWhereRaw("p.payer_id <> u.id")
             ->orWhere('p.payment_provider', '<>', 'demo')->exists());
-        $this->assertFalse(DB::table('users')->whereNull('email')->groupBy('parent_id')->havingRaw('COUNT(*) > 4')->exists());
         $this->assertFalse(DB::table('bookings')->where('is_trial', true)->groupBy('student_id')->havingRaw('COUNT(*) > 1')->exists());
         $this->assertFalse(DB::table('lesson_progress as p')->join('bookings as b', 'b.id', '=', 'p.booking_id')
             ->where('b.status', '<>', 'completed')->orWhereNull('b.teacher_confirmed_at')->exists());

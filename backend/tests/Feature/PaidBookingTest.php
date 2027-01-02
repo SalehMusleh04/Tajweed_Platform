@@ -105,7 +105,11 @@ class PaidBookingTest extends TestCase
             ->assertJsonMissingPath('data.meeting_url')->assertJsonMissingPath('data.subscription_id');
         $this->getJson('/api/booking/'.$trial)->assertOk()->assertJsonPath('data.is_trial', true);
         $minor = User::factory()->create(['role' => 'student', 'status' => 'active', 'date_of_birth' => '2011-01-01']);
-        $this->actingAs($minor, 'web')->getJson('/api/booking/'.$id)->assertForbidden()->assertJsonPath('message', 'guardian_required');
+        $minorBooking = DB::table('bookings')->insertGetId(array_replace($data, [
+            'student_id' => $minor->id, 'booked_by_id' => $minor->id, 'subscription_id' => null,
+        ]));
+        $this->actingAs($minor, 'web')->getJson('/api/booking/'.$minorBooking)->assertOk()
+            ->assertJsonPath('data.status', 'reserved');
     }
 
     public function test_confirmation_is_disabled_before_receipt_migration(): void
@@ -207,11 +211,6 @@ class PaidBookingTest extends TestCase
         $this->getJson($endpoint.'/review?'.http_build_query($selection))
             ->assertOk()->assertJsonPath('data.email_verified', false);
         $confirm()->assertForbidden()->assertJsonPath('message', 'email_required');
-        // The account endpoint also accepts an independent adult booking for themselves.
-        $legacy = ['lesson_id' => $offer, 'starts_at' => '2026-12-14T10:00:00+00:00', 'trial' => $trial]
-            + ($trial ? [] : ['subscription_id' => $sub]);
-        $this->postJson('/api/account/students/'.$student->id.'/bookings', $legacy, $headers)
-            ->assertForbidden()->assertJsonPath('message', 'email_required');
         $this->assertDatabaseCount('bookings', 0);
         $this->assertDatabaseHas('subscriptions', ['id' => $sub, 'credits_reserved' => 0, 'credits_used' => 0]);
         $this->assertDatabaseMissing('notifications', ['type' => 'booking.created', 'notifiable_id' => $teacher->id]);

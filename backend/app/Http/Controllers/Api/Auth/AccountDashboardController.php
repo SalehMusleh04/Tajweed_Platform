@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\User;
 use App\Services\LearningProgress;
-use App\Services\WorkflowNotifications;
 use Illuminate\Http\Request;
 
 class AccountDashboardController extends Controller
@@ -14,18 +13,13 @@ class AccountDashboardController extends Controller
     public function __invoke(Request $request, LearningProgress $progress)
     {
         $actor = $request->user();
-        $child = $request->attributes->get('effective_child');
-        abort_unless($child || in_array($actor->role, ['parent', 'student'], true), 403);
-        $profile = $child ?? $actor;
-        $parentMode = !$child && $actor->role === 'parent';
-        $children = $parentMode && $actor->canManageChildren()
-            ? $actor->children()->get()->filter(fn (User $user) => $user->isManagedChild())->values()
-            : collect();
-        $students = $parentMode ? $children->where('status', 'active') : collect([$profile]);
+        abort_unless($actor->role === 'student', 403);
+        $profile = $actor;
+        $students = collect([$profile]);
 
-        $stats = $students->map(function (User $student) use ($progress, $parentMode, $actor) {
+        $stats = $students->map(function (User $student) use ($progress, $actor) {
             $upcoming = $student->studentBookings()->where('starts_at', '>', now())
-                ->whereIn('status', $parentMode ? ['reserved', 'confirmed'] : ['confirmed'])
+                ->whereIn('status', ['confirmed'])
                 ->with('lesson:id,title,teacher_id,duration_minutes', 'lesson.teacher:id,first_name,last_name')
                 ->orderBy('starts_at')->limit(5)->get();
             $overview = $progress->overview($student->id);
@@ -45,22 +39,23 @@ class AccountDashboardController extends Controller
                     'duration_minutes' => $booking->lesson->duration_minutes,
                 ]),
             ];
-            if ($parentMode || ($actor->role === 'student' && !$actor->isMinorStudent())) {
-                $result['active_subscriptions'] = $student->subscriptions()->where('status', 'active')
-                    ->where('starts_at', '<=', now())->where('expires_at', '>', now())->count();
+            if ($actor->isIndependentStudent()) {
+                $activeSubscriptions = $student->subscriptions()->where('status', 'active')
+                    ->where('starts_at', '<=', now())->where('expires_at', '>', now());
+                $result['active_subscriptions'] = (clone $activeSubscriptions)->count();
+                $currentSubscription = (clone $activeSubscriptions)->orderByDesc('starts_at')->orderByDesc('id')->first();
+                $result['credits_available'] = $currentSubscription?->credits_available ?? '0.00';
             }
             return $result;
         })->values();
 
         $notifications = $profile->notifications();
-        if ($child || $profile->isMinorStudent()) {
-            $notifications->whereIn('type', WorkflowNotifications::educationalEvents());
+        if ($profile->isMinorStudent() && !$profile->isIndependentStudent()) {
+            $notifications->whereIn('type', \App\Services\WorkflowNotifications::educationalEvents());
         }
 
         return response()->json(['data' => [
             'students' => $stats,
-            'managed_children' => $parentMode ? $children->count() : null,
-            'verification_status' => $parentMode ? $actor->verification_status : null,
             'notifications' => $notifications->limit(5)->get()->map(fn ($notice) => [
                 'id' => $notice->id, 'title' => $notice->data['title'], 'created_at' => $notice->created_at,
             ]),
