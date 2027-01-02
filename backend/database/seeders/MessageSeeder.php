@@ -20,12 +20,12 @@ class MessageSeeder extends Seeder
             return;
         }
 
-        $parents = User::where('role', 'parent')->get();
+        $students = User::activeRoles()->adults()->where('role', 'student')->get();
 
-        foreach ($parents as $parent) {
+        foreach ($students as $student) {
             $body = 'السلام عليكم، أريد الاستفسار عن مواعيد حصص التجويد.';
 
-            $exists = Message::where('sender_id', $parent->id)
+            $exists = Message::where('sender_id', $student->id)
                 ->where('receiver_id', $teacher->id)
                 ->where('body', $body)
                 ->exists();
@@ -36,7 +36,7 @@ class MessageSeeder extends Seeder
 
             $message = new Message();
 
-            $message->sender_id = $parent->id;
+            $message->sender_id = $student->id;
             $message->receiver_id = $teacher->id;
             $message->body = $body;
 

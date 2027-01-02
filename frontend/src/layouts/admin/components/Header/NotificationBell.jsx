@@ -11,7 +11,6 @@ import controls from '../../../../shared/styles/AdminDirectory.module.css'
 import styles from './Header.module.css'
 import { button } from '../../../../features/teacher-discovery/teacherProfile'
 import { getNotifications, notificationChannel, noticeTime, presentNotification, readNotification } from '../../../../features/account-dashboard/notificationFeed'
-import { adminResourceUnavailable, roleFeatureUnavailable } from '../../../../config/features'
 
 const endpoint = '/api/notifications'
 const options = { skipSessionCheck: true }
@@ -19,7 +18,6 @@ const refresh = { refreshInterval: 30000 }
 const date = new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Amman' })
 
 const adminSections = {
-    parent: 'parent-verifications',
     teacher: 'teachers', teacher_profile: 'teachers', lesson: 'lessons', topic: 'topics',
     curriculum_lesson: 'topics', booking: 'bookings', review: 'reviews', payment: 'payments',
     subscription: 'subscriptions', payout: 'earnings',
@@ -30,18 +28,17 @@ const teacherSections = {
 }
 
 function destination(basePath, notice) {
-    if (roleFeatureUnavailable(basePath.slice(1))) return null
     const { entity, entity_id: id } = notice.data
     const type = notice.type.replace(/^demo\./, '')
-    if (['/parent', '/student', '/child'].includes(basePath)) {
+    if (type === 'message.received' && ['/student', '/teacher'].includes(basePath)) {
+        return basePath + '/messages' + (entity === 'conversation' && Number.isSafeInteger(id) && id > 0 ? '?participant=' + id : '')
+    }
+    if (basePath === '/student') {
         if (type.startsWith('progress.')) return basePath + '/progress'
         if (type.startsWith('booking.')) {
             if (basePath === '/student' && entity === 'booking' && Number.isSafeInteger(id) && id > 0) return '/student/bookings/' + id
-            return basePath + (basePath === '/child' ? '/lessons' : '/bookings')
+            return basePath + '/bookings'
         }
-        if (basePath === '/parent' && type.startsWith('payment.')) return '/parent/payments'
-        if (basePath === '/parent' && type.startsWith('subscription.')) return '/parent/subscriptions'
-        if (basePath === '/parent' && type.startsWith('parent.')) return '/parent/settings'
         return null
     }
     const review = ['review.created', 'demo.review'].includes(notice.type)
@@ -50,7 +47,7 @@ function destination(basePath, notice) {
     }
     const sections = basePath === '/teacher' ? teacherSections : adminSections
     const section = review ? 'reviews' : sections[entity]
-    return section && !(basePath === '/admin' && adminResourceUnavailable(section)) ? `${basePath}/${section}` : null
+    return section ? `${basePath}/${section}` : null
 }
 
 async function countUnread(signal, source) {
@@ -151,7 +148,7 @@ function NotificationList({ basePath, source, unread, onClose, onRead }) {
             </ul>}
             {list.loading && <p className="py-2 text-sm text-muted" role="status">{t('جارٍ تحميل الإشعارات…')}</p>}
             {list.error && <p className="py-2 text-sm" role="alert">{t('تعذّر تحميل الإشعارات.')}{' '}
-                <button type="button" className="underline" onClick={list.refetch}>{t('إعادة المحاولة')}</button></p>}
+                <button type="button" className="animated-underline" onClick={list.refetch}>{t('إعادة المحاولة')}</button></p>}
             {combined.next && <div className="h-px" ref={tail} aria-hidden="true" />}
         </div>
         <FormFeedback message={error} />
@@ -185,7 +182,7 @@ function StudentPreview({ unread, onClose, onRead, anchor }) {
         style={{ '--preview-top': anchor.bottom + 8 + 'px', '--preview-center': anchor.left + anchor.width / 2 + 'px' }}>
         {feed.loading && <p role="status">{t('جارٍ تحميل الإشعارات…')}</p>}
         {feed.error && <p role="alert">{t('تعذّر تحميل الإشعارات.')}{' '}
-            <button className="underline" onClick={feed.refetch}>{t('إعادة المحاولة')}</button></p>}
+            <button className="animated-underline" onClick={feed.refetch}>{t('إعادة المحاولة')}</button></p>}
         {feed.data?.data.length === 0 && <p className="text-sm text-muted">{t('لا توجد إشعارات.')}</p>}
         {feed.data?.data.length > 0 && <ul className="divide-y divide-line">
             {feed.data.data.map(notice => {
@@ -215,10 +212,10 @@ function StudentPreview({ unread, onClose, onRead, anchor }) {
     </ModalDialog>
 }
 
-export default function NotificationBell({ basePath, childMode = false, showCountStatus = false }) {
+export default function NotificationBell({ basePath, showCountStatus = false }) {
     const { t, locale } = useLocale()
     const [open, setOpen] = useState(null)
-    const source = childMode ? '/api/account/family-mode/notifications' : endpoint
+    const source = endpoint
     const student = basePath === '/student'
     const count = useRequest(countUnread, source, student ? studentRefresh : refresh)
     const unread = count.data ?? 0

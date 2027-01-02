@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, CalendarDays, LayoutDashboard, Star, UserRound, UsersRound, Wallet } from 'lucide-react'
+import { BookOpen, CalendarClock, CalendarDays, LayoutDashboard, MessageSquare, Star, UserRound, UsersRound, Wallet } from 'lucide-react'
 
 export const teacherNavigation = [
     { title: 'الرئيسية', items: [{ path: '', label: 'نظرة عامة', icon: LayoutDashboard }] },
@@ -7,6 +7,7 @@ export const teacherNavigation = [
         { path: 'availability', label: 'أوقات التوفر', icon: CalendarClock },
         { path: 'bookings', label: 'حجوزاتي', icon: CalendarDays },
         { path: 'students', label: 'طلابي', icon: UsersRound },
+        { path: 'messages', label: 'الرسائل', icon: MessageSquare },
         { path: 'reviews', label: 'تقييماتي', icon: Star },
     ] },
     { title: 'الإدارة المالية', items: [{ path: 'earnings', label: 'مستحقاتي', icon: Wallet }] },

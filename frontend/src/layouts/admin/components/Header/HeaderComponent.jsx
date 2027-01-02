@@ -16,6 +16,7 @@ import {
 import { navigationGroups as adminNavigation } from '../Sidebar/sidebarNav'
 import styles from './Header.module.css'
 import NotificationBell from './NotificationBell'
+import MessagingBadge from '../../../../features/messaging/MessagingBadge'
 
 function HeaderComponent({
     collapsed = false,
@@ -126,6 +127,7 @@ function HeaderComponent({
                 <button type="button" className={styles.iconButton} aria-label={locale === 'ar' ? 'English' : 'العربية'}
                     onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}><Languages size={20} /></button>
                 <NotificationBell basePath={basePath} />
+                {basePath === '/teacher' && <MessagingBadge basePath={basePath} />}
 
                 <div className={styles.separator} />
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Services\WorkflowNotifications;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,12 +24,7 @@ class NotificationController extends Controller
         $notifications = $query->orderByDesc('created_at')->orderByDesc('id')
             ->cursorPaginate((int) ($filters['limit'] ?? 15), ['id', 'type', 'data', 'read_at', 'created_at']);
 
-        if ($request->attributes->has('effective_child')) {
-            $notifications->through(fn ($record) => [
-                ...$record->only(['id', 'type', 'read_at', 'created_at']),
-                'data' => ['title' => $record->data['title'] ?? 'إشعار'],
-            ]);
-        } elseif ($request->user()->role === 'student') {
+        if ($request->user()->role === 'student') {
             $preview = (int) ($filters['limit'] ?? 15) === 5;
             $reviewable = $preview ? [] : $this->reviewableBookings($request, $notifications->items());
             $notifications->through(function ($record) use ($preview, $reviewable) {
@@ -60,7 +54,7 @@ class NotificationController extends Controller
     private function reviewableBookings(Request $request, array $records): array
     {
         $student = $request->user();
-        if ($student->isMinorStudent() || !$student->hasIndependentCredentials()) {
+        if (!$student->isIndependentStudent()) {
             return [];
         }
 
@@ -110,10 +104,6 @@ class NotificationController extends Controller
 
     private function visible(Request $request): MorphMany
     {
-        $child = $request->attributes->get('effective_child');
-        if ($child) {
-            return $child->notifications()->whereIn('type', WorkflowNotifications::educationalEvents());
-        }
         $user = $request->user();
         $notifications = $user->notifications();
         if ($user->role !== 'admin') {
@@ -123,10 +113,10 @@ class NotificationController extends Controller
             $notifications->where('type', 'not like', 'payment.%')->where('type', 'not like', 'subscription.%')
                 ->where('type', 'not like', 'demo.payment.%')->where('type', 'not like', 'demo.subscription.%');
         }
-        if ($user->isMinorStudent()) {
+        if ($user->isMinorStudent() && !$user->isIndependentStudent()) {
             $notifications->where(function ($query) {
                 $query->where('type', 'like', 'booking.%')->orWhere('type', 'like', 'demo.booking.%')
-                    ->orWhereIn('type', WorkflowNotifications::educationalEvents());
+                    ->orWhereIn('type', \App\Services\WorkflowNotifications::educationalEvents());
             });
         }
         return $notifications;

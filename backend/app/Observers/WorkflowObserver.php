@@ -98,7 +98,7 @@ class WorkflowObserver
             $title = ['active' => 'تفعّل الاشتراك', 'expired' => 'انتهى الاشتراك'][$record->status] ?? null;
             if ($title) {
                 $owner = $record->owner;
-                $recipients = $owner && !$owner->isManagedChild() && !$owner->isMinorStudent() ? [$owner->id] : [];
+                $recipients = $owner && $owner->status === 'active' && $owner->isIndependentStudent() ? [$owner->id] : [];
                 if ($record->status === 'expired') {
                     $recipients = [...$recipients, ...$record->payments()->where('status','succeeded')->pluck('payer_id')];
                 }

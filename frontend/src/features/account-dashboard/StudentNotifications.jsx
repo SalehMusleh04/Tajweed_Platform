@@ -75,7 +75,7 @@ export default function StudentNotifications({ account, session }) {
             </nav>
             {feed.loading && <p role="status">{tr('جارٍ تحميل الإشعارات…', 'Loading notifications…')}</p>}
             {feed.error && <p role="alert">{tr('تعذّر تحميل الإشعارات.', 'Could not load notifications.')}{' '}
-                <button className="underline" onClick={feed.refetch}>{tr('إعادة المحاولة', 'Try again')}</button></p>}
+                <button className="animated-underline" onClick={feed.refetch}>{tr('إعادة المحاولة', 'Try again')}</button></p>}
             {feed.data?.data.length === 0 && <p className={panel} role="status">{state === 'unread'
                 ? tr('لا توجد إشعارات غير مقروءة.', 'No unread notifications.')
                 : state === 'read' ? tr('لا توجد إشعارات مقروءة.', 'No read notifications.') : tr('لا توجد إشعارات.', 'No notifications.')}</p>}
@@ -93,10 +93,10 @@ export default function StudentNotifications({ account, session }) {
                             <h2 className="wrap-anywhere font-extrabold" dir="auto">{locale === 'en' && to ? title : notice.data.title || title}</h2>
                             {notice.data.message && <p className="wrap-anywhere text-sm text-muted" dir="auto">{notice.data.message}</p>}
                             {(to || !notice.read_at) && <div className="flex flex-wrap items-center gap-x-3 text-sm font-bold text-forest">
-                                {to && <Link className="inline-flex min-h-9 items-center underline" to={to}>{tr('عرض التفاصيل', 'View details')}</Link>}
-                                {notice.data.can_review && to && <Link className="inline-flex min-h-9 items-center underline"
+                                {to && <Link className="inline-flex min-h-9 items-center animated-underline" to={to}>{tr('عرض التفاصيل', 'View details')}</Link>}
+                                {notice.data.can_review && to && <Link className="inline-flex min-h-9 items-center animated-underline"
                                     to={to + '/review'}>{tr('قيّم المعلّم', 'Rate Teacher')}</Link>}
-                                {!notice.read_at && <button disabled={busy} className="min-h-9 underline disabled:opacity-50"
+                                {!notice.read_at && <button disabled={busy} className="min-h-9 animated-underline disabled:opacity-50"
                                     onClick={() => void mark(notice.id)}>{tr('تحديد كمقروء', 'Mark as read')}</button>}
                             </div>}
                         </div>

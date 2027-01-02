@@ -6,7 +6,7 @@ import AdminSession from '../../features/auth/components/AdminSession'
 
 import { resourcePages } from '../../features/admin-resources/resourcePages'
 import TeacherSession from '../../features/teacher/components/TeacherSession'
-import { adminResourceUnavailable, roleFeatureUnavailable } from '../../config/features'
+import { aiAssistantEnabled, roleFeatureUnavailable } from '../../config/features'
 import FeatureUnavailable from '../../shared/components/FeatureUnavailable'
 
 const AdminProgressPage = lazy(() => import('../../features/progress/AdminProgressPage'))
@@ -35,6 +35,7 @@ const StudentNotifications = lazy(() => import('../../features/account-dashboard
 const StudentReviews = lazy(() => import('../../features/account-dashboard/StudentReviews.jsx'))
 const MyBookingsPage = lazy(() => import('../../features/booking/MyBookingsPage'))
 const MyProgressPage = lazy(() => import('../../features/progress/MyProgressPage'))
+const AssistantPage = lazy(() => import('../../features/ai-assistant/AssistantPage'))
 
 const PublicWebsite = lazy(() => import('../../layouts/website/WebsiteLayout').then((module) => ({ default: module.PublicWebsite })))
 const SupportingPages = lazy(() => import('../../features/supporting-pages/SupportingPages'))
@@ -47,6 +48,7 @@ const PricingPage = lazy(() => import('../../features/subscriptions/Subscription
 const CheckoutPage = lazy(() => import('../../features/subscriptions/SubscriptionPages').then(module => ({ default: module.CheckoutPage })))
 const PaymentResultPage = lazy(() => import('../../features/subscriptions/SubscriptionPages').then(module => ({ default: module.PaymentResultPage })))
 const StudentFinancePage = lazy(() => import('../../features/subscriptions/StudentFinancePage'))
+const MessagesPage = lazy(() => import('../../features/messaging/MessagesPage'))
 
 function UnavailableWebsite() {
     return <PublicWebsite><main><FeatureUnavailable /></main></PublicWebsite>
@@ -56,7 +58,6 @@ function PublicRegistration() {
     const [params] = useSearchParams()
     const role = params.get('role')?.toLowerCase()
     if (roleFeatureUnavailable(role)) return <UnavailableWebsite />
-    if (role === 'parent') return <RegisterPage />
     return <PublicWebsite minimal><RegisterPage /></PublicWebsite>
 }
 
@@ -83,10 +84,14 @@ function AppRoutes() {
                     <MyBookingsPage key={account?.id ?? 'session'} account={account} session={session} />}</PublicWebsite>} />)}
             <Route path="/student/notifications" element={<PublicWebsite>{(account, session) =>
                 <StudentNotifications key={account?.id ?? 'session'} account={account} session={session} />}</PublicWebsite>} />
+            <Route path="/student/messages" element={<PublicWebsite><MessagesPage /></PublicWebsite>} />
             {['/student/reviews', '/student/bookings/:bookingId/review'].map(path => <Route key={path} path={path}
                 element={<PublicWebsite>{(account, session) =>
                     <StudentReviews key={account?.id ?? 'session'} account={account} session={session} />}</PublicWebsite>} />)}
             <Route path="/pricing" element={<PublicWebsite>{account => <PricingPage account={account} />}</PublicWebsite>} />
+            <Route path="/assistant" element={aiAssistantEnabled
+                ? <PublicWebsite>{account => <AssistantPage account={account} />}</PublicWebsite>
+                : <Navigate to="/" replace />} />
             <Route path="/checkout/subscription/:planId" element={<PublicWebsite><CheckoutPage /></PublicWebsite>} />
             <Route path="/payment/success" element={<PublicWebsite>{account => <PaymentResultPage account={account} />}</PublicWebsite>} />
             <Route path="/payment/cancelled" element={<PublicWebsite>{account => <PaymentResultPage account={account} cancelled />}</PublicWebsite>} />
@@ -104,9 +109,8 @@ function AppRoutes() {
             <Route path="/forgot-password" element={<PublicWebsite minimal><PasswordRecoveryPage key="forgot" /></PublicWebsite>} />
             <Route path="/reset-password" element={<PublicWebsite minimal><PasswordRecoveryPage key="reset" reset /></PublicWebsite>} />
             <Route path="/verify-email" element={<PublicWebsite minimal key="verify-email">{(account, session) => <VerifyEmailPage account={account} loading={session.loading} />}</PublicWebsite>} />
-            {['account', 'parent', 'student', 'child'].map((mode) =>
-                <Route key={mode} path={'/' + mode + '/*'} element={roleFeatureUnavailable(mode)
-                    ? <UnavailableWebsite /> : <AccountDashboard />} />)}
+            {['account', 'student'].map((mode) =>
+                <Route key={mode} path={'/' + mode + '/*'} element={<AccountDashboard />} />)}
             <Route path="/register" element={<PublicRegistration />} />
             <Route path="/feature-unavailable" element={<UnavailableWebsite />} />
 
@@ -117,6 +121,7 @@ function AppRoutes() {
                     <Route path="availability" element={<TeacherAvailabilityPage />} />
                     <Route path="bookings" element={<TeacherBookingsPage />} />
                     <Route path="students" element={<TeacherStudentsPage />} />
+                    <Route path="messages" element={<MessagesPage teacher />} />
                     <Route path="reviews" element={<TeacherReviewsPage />} />
                     <Route path="earnings" element={<TeacherEarningsPage />} />
                     <Route path="profile" element={<TeacherProfilePage />} />
@@ -132,13 +137,11 @@ function AppRoutes() {
                     <Route path="students" element={<StudentDirectoryPage />} />
 
                     <Route path="progress-reports" element={<AdminProgressPage key="progress" />} />
-                    <Route path="safety-reports" element={<AdminProgressPage key="safety" confidential />} />
                     {Object.keys(resourcePages).map((resource) => (
                         <Route
                             key={resource}
-                            path={adminResourceUnavailable(resource) ? resource + '/*' : resource}
-                            element={adminResourceUnavailable(resource)
-                                ? <FeatureUnavailable /> : <AdminResourcePage key={resource} resource={resource} />}
+                            path={resource}
+                                element={<AdminResourcePage key={resource} resource={resource} />}
                         />
                     ))}
 

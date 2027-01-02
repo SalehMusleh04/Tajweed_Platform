@@ -31,14 +31,13 @@ class WorkflowNotifications
     {
         DB::afterCommit(function () use ($id, $created, $recommendation): void {
             try {
-                $report = LessonProgress::with(['booking.student.parent', 'booking.lesson.curriculumLesson.topic'])->find($id);
+                $report = LessonProgress::with(['booking.student', 'booking.lesson.curriculumLesson.topic'])->find($id);
                 $student = $report?->booking?->student;
                 if (!$student || $student->status !== 'active' || $report->booking->status !== 'completed') {
                     return;
                 }
 
-                $parent = $student->isManagedChild() && $student->parent?->canManageChildren() ? $student->parent_id : null;
-                $recipients = [$student->id, $parent];
+                $recipients = $student->hasIndependentCredentials() ? [$student->id] : [];
                 $this->send($recipients, $created ? 'progress.created' : 'progress.updated',
                     $created ? 'تقرير تعلّم جديد' : 'تحديث تقرير التعلّم', 'يمكنك مراجعة التقرير ضمن تقدّم التعلّم.',
                     'progress', $id, $created ? 'created' : now()->toDateString());

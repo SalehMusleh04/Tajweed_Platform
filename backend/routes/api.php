@@ -7,7 +7,7 @@ use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\EarningsController;
 use App\Http\Controllers\Api\Admin\LessonController;
 use App\Http\Controllers\Api\Admin\PaymentController;
-use App\Http\Controllers\Api\Admin\ParentVerificationController as AdminParentVerification;
+use App\Http\Controllers\Api\Admin\PayoutController;
 use App\Http\Controllers\Api\Admin\ReviewController;
 use App\Http\Controllers\Api\Admin\StudentController;
 use App\Http\Controllers\Api\Admin\SubscriptionController;
@@ -25,17 +25,13 @@ use App\Http\Controllers\Api\Auth\StudentFinanceController;
 use App\Http\Controllers\Api\Auth\StudentProfileController;
 use App\Http\Controllers\Api\Auth\StudentSessionController;
 use App\Http\Controllers\Api\Auth\SubscriptionPurchaseController;
-use App\Http\Controllers\Api\Auth\ParentVerificationController;
 use App\Http\Controllers\Api\Auth\BookingFeedbackController;
 use App\Http\Controllers\Api\Auth\NotificationController;
-use App\Http\Controllers\Api\Auth\ManagedChildController;
-use App\Http\Controllers\Api\Auth\FamilyModeController;
-use App\Http\Controllers\Api\Auth\FamilyBookingController;
+use App\Http\Controllers\Api\Auth\StripeWebhookController;
 use App\Http\Controllers\Api\Auth\AccountDashboardController;
 use App\Http\Controllers\Api\Auth\AccountPasswordController;
 use App\Http\Controllers\Api\Auth\LearningProgressController;
-use App\Http\Controllers\Api\Auth\SafetyReportController;
-use App\Http\Controllers\Api\Auth\ChildTransitionController;
+use App\Http\Controllers\Api\Auth\MessagingController;
 use App\Http\Controllers\Api\Teacher\AvailabilityController;
 use App\Http\Controllers\Api\Teacher\BookingController as TeacherBookingController;
 use App\Http\Controllers\Api\Teacher\DashboardController as TeacherDashboardController;
@@ -46,12 +42,27 @@ use App\Http\Controllers\Api\Teacher\ReviewController as TeacherReviewController
 use App\Http\Controllers\Api\Teacher\StudentController as TeacherStudentController;
 use App\Http\Controllers\Api\TeacherDiscoveryController;
 use App\Http\Controllers\Api\CurriculumController;
+use App\Http\Controllers\Api\AiKnowledgeController;
+use App\Http\Controllers\Api\AiAssistantController;
+use App\Http\Controllers\Api\AiConversationController;
 use App\Http\Middleware\EnsureTeacher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::pattern('child', '[0-9]+');
 Route::pattern('student', '[0-9]+');
+Route::get('ai/quota', [AiKnowledgeController::class, 'quotaStatus'])
+    ->middleware(['ai.enabled:any', 'throttle:60,1,ai-quota']);
+Route::post('ai/knowledge/query', [AiKnowledgeController::class, 'show'])
+    ->middleware(['ai.enabled:knowledge', 'throttle:30,1,ai-knowledge']);
+Route::post('ai/assistant/query', [AiAssistantController::class, 'query'])
+    ->middleware(['ai.enabled:assistant', 'throttle:30,1,ai-assistant']);
+Route::prefix('ai/conversations')->middleware(['ai.enabled:assistant', 'auth:web', 'auth.session', 'throttle:60,1,ai-conversations'])->controller(AiConversationController::class)->group(function (): void {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::delete('/', 'destroyAll');
+    Route::get('/{conversation}', 'show')->whereNumber('conversation');
+    Route::delete('/{conversation}', 'destroy')->whereNumber('conversation');
+});
 Route::prefix('curriculum')->middleware('throttle:120,1')->controller(CurriculumController::class)->group(function () {
     Route::get('/', 'index');
     Route::get('/levels/{level}', 'level');
@@ -69,7 +80,7 @@ Route::prefix('teacher-discovery')->middleware('throttle:120,1')->group(function
     Route::get('/{teacher}/slots', [TeacherDiscoveryController::class, 'slots'])->whereNumber('teacher');
     Route::get('/{teacher}/avatar', [TeacherDiscoveryController::class, 'avatar'])->whereNumber('teacher')->name('teacher-discovery.avatar');
 });
-Route::post('stripe/checkout-webhook', [FamilyBookingController::class, 'webhook']);
+Route::post('stripe/checkout-webhook', [StripeWebhookController::class, 'webhook']);
 Route::prefix('student')->middleware(['auth:web', 'account_active', 'auth.session', 'throttle:60,1'])
     ->controller(StudentFinanceController::class)->group(function () {
         Route::get('subscriptions', 'subscriptions');
@@ -88,6 +99,7 @@ Route::prefix('student/bookings')->middleware(['auth:web', 'account_active', 'au
     ->controller(StudentBookingController::class)->group(function () {
         Route::get('/', 'index');
         Route::get('{booking}', 'show')->whereNumber('booking');
+        Route::post('{booking}/review', 'storeReview')->whereNumber('booking')->middleware('throttle:15,1');
         Route::get('{booking}/reschedule-options', 'slots')->whereNumber('booking');
         Route::patch('{booking}/reschedule', 'reschedule')->whereNumber('booking')->middleware('throttle:15,1');
         Route::patch('{booking}/cancel', 'cancel')->whereNumber('booking')->middleware('throttle:15,1');
@@ -96,6 +108,8 @@ Route::prefix('student/bookings')->middleware(['auth:web', 'account_active', 'au
 Route::prefix('subscription-purchase')->controller(SubscriptionPurchaseController::class)->group(function () {
     Route::get('plans', 'plans')->middleware('throttle:120,1');
     Route::middleware(['auth:web', 'account_active', 'auth.session'])->group(function () {
+        Route::patch('subscriptions/{subscription}/cancel', 'cancel')->whereNumber('subscription');
+        Route::post('payments/{payment}/refund-request', 'refundRequest')->whereNumber('payment');
         Route::get('plans/{plan}', 'review')->whereNumber('plan')->middleware('throttle:60,1');
         Route::post('checkout', 'checkout')->middleware('throttle:6,1,subscription-purchase');
         Route::get('payments/{payment}', 'result')->whereNumber('payment')->middleware('throttle:60,1');
@@ -104,7 +118,7 @@ Route::prefix('subscription-purchase')->controller(SubscriptionPurchaseControlle
 
 Route::get('/user', function (Request $request) {
     return $request->user();
-})->middleware('auth:sanctum');
+})->middleware(['auth:sanctum', 'account_active']);
 
 Route::prefix('notifications')->middleware(['auth:web', 'account_active', 'auth.session'])->group(function () {
     Route::get('/', [NotificationController::class, 'index']);
@@ -112,6 +126,20 @@ Route::prefix('notifications')->middleware(['auth:web', 'account_active', 'auth.
     Route::patch('/read-all', [NotificationController::class, 'readAll']);
     Route::patch('/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification');
 });
+
+// Keep private messaging unavailable until moderation has passed release verification.
+Route::get('messaging-status', fn () => ['enabled' => config('messaging.enabled') || app()->environment('testing')]);
+if (config('messaging.enabled') || app()->environment('testing')) {
+Route::prefix('messages')->middleware(['auth:web', 'account_active', 'auth.session'])->group(function () {
+    Route::get('conversations', [MessagingController::class, 'conversations']);
+    Route::get('unread-count', [MessagingController::class, 'unreadCount']);
+    Route::get('{participant}', [MessagingController::class, 'messages'])->whereNumber('participant');
+    Route::post('{participant}', [MessagingController::class, 'store'])->whereNumber('participant')->middleware('throttle:15,1,messaging');
+    Route::patch('{participant}/read', [MessagingController::class, 'read'])->whereNumber('participant');
+    Route::post('{participant}/block', [MessagingController::class, 'block'])->whereNumber('participant');
+    Route::delete('{participant}/block', [MessagingController::class, 'unblock'])->whereNumber('participant');
+});
+}
 
 Route::prefix('booking')->middleware(['auth:web', 'account_active', 'auth.session'])
     ->controller(PaidBookingController::class)->group(function () {
@@ -140,63 +168,19 @@ Route::prefix('account')->group(function () {
         Route::delete('sessions/others', [StudentSessionController::class, 'revoke'])->middleware('throttle:8,1');
         Route::delete('sessions/{handle}', [StudentSessionController::class, 'revoke'])->where('handle', '[a-f0-9]{64}')->middleware('throttle:8,1');
         Route::get('dashboard', AccountDashboardController::class)->name('account.dashboard');
-        Route::get('lessons', [FamilyModeController::class, 'lessons']);
-        Route::get('parent-verification', [ParentVerificationController::class, 'show']);
-        Route::post('parent-verification', [ParentVerificationController::class, 'submit'])->middleware('throttle:6,1,parent-verification');
-        Route::get('parent-verification/document', [ParentVerificationController::class, 'document']);
-        Route::post('parent-verification/email', [ParentVerificationController::class, 'resend'])->middleware('throttle:3,1,parent-email');
-        Route::post('logout', [AdminAuthController::class, 'logout'])->name('family.mode.logout');
-        Route::apiResource('children', ManagedChildController::class)->parameters(['children' => 'child']);
-        Route::get('children/{child}/avatar', [ManagedChildController::class, 'avatar'])->whereNumber('child');
-        Route::post('children/{child}/transition', [ChildTransitionController::class, 'start'])
-            ->whereNumber('child')->middleware('throttle:4,1,child-transition');
-        Route::get('family-mode', [FamilyModeController::class, 'show'])->name('family.mode.show');
-        Route::put('family-mode/pin', [FamilyModeController::class, 'pin'])->middleware('throttle:5,1,parent-pin-management');
-        Route::post('family-mode/children/{child}', [FamilyModeController::class, 'enter'])->whereNumber('child');
-        Route::post('family-mode/exit', [FamilyModeController::class, 'exit'])->name('family.mode.exit');
-        Route::get('family-mode/lessons', [FamilyModeController::class, 'lessons'])->name('family.mode.lessons');
-        Route::get('family-mode/notifications', [FamilyModeController::class, 'notifications'])->name('family.mode.notifications');
+        Route::post('logout', [AdminAuthController::class, 'logout']);
         Route::prefix('progress')->controller(LearningProgressController::class)->group(function () {
             Route::get('/', 'overview')->name('student.progress.overview');
             Route::get('history', 'history')->name('student.progress.history');
             Route::get('recommendations', 'recommendations')->name('student.progress.recommendations');
             Route::get('reports/{report}', 'report')->whereNumber('report')->name('student.progress.report');
         });
-        Route::prefix('students/{student}/progress')->controller(LearningProgressController::class)->group(function () {
-            Route::get('/', 'overview');
-            Route::get('history', 'history');
-            Route::get('recommendations', 'recommendations');
-            Route::get('reports/{report}', 'childReport')->whereNumber('report');
-        });
-        Route::post('safety-reports', [SafetyReportController::class, 'store'])->name('student.safety-report');
-        Route::get('family-mode/notifications/feed', [NotificationController::class, 'index'])->name('family.mode.notifications.feed');
-        Route::get('family-mode/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('family.mode.notifications.count');
-        Route::get('family-mode/notifications/{notification}', [NotificationController::class, 'show'])
-            ->whereUuid('notification')->name('family.mode.notification.show');
-        Route::patch('family-mode/notifications/{notification}/read', [NotificationController::class, 'read'])
-            ->whereUuid('notification')->name('family.mode.notification.read');
-        Route::patch('family-mode/notifications/read-all', [NotificationController::class, 'readAll'])
-            ->name('family.mode.notifications.read-all');
-        Route::get('family-mode/avatar', [ManagedChildController::class, 'avatar'])->name('family.mode.avatar');
-        Route::prefix('students/{student}')->controller(FamilyBookingController::class)->group(function () {
-            Route::get('subscriptions','subscriptions');
-            Route::post('checkout','checkout')->middleware('throttle:6,1,student-checkout');
-            Route::get('payments','payments');
-            Route::get('offerings','offerings');
-            Route::get('offerings/{lesson}/slots','slots')->whereNumber('lesson');
-            Route::get('bookings','index');
-            Route::post('bookings','reserve');
-            Route::patch('bookings/{booking}/reschedule','reschedule')->whereNumber('booking');
-            Route::patch('bookings/{booking}/cancel','cancel')->whereNumber('booking');
-            Route::patch('bookings/{booking}/dispute','dispute')->whereNumber('booking');
-            Route::post('bookings/{booking}/review','review')->whereNumber('booking')->middleware('throttle:15,1');
-        });
         Route::post('qualifications', [PublicAccountController::class, 'submitQualifications'])->middleware('throttle:5,1,account-qualifications');
         Route::get('bookings/{booking}/feedback', [BookingFeedbackController::class, 'show'])->whereNumber('booking');
     });
 });
 
-Route::prefix('teacher')->middleware(['auth:web', 'account_active', EnsureTeacher::class])->group(function () {
+Route::prefix('teacher')->middleware(['auth:web', 'account_active', 'auth.session', EnsureTeacher::class])->group(function () {
     Route::get('me', [TeacherDashboardController::class, 'me']);
     Route::get('dashboard', [TeacherDashboardController::class, 'index']);
     Route::get('dashboard/financial', [TeacherDashboardController::class, 'financial']);
@@ -255,13 +239,6 @@ Route::prefix('admin')->group(function () {
         Route::apiResource('topics', TopicController::class);
         Route::get('progress-reports', [LearningProgressController::class, 'adminIndex']);
         Route::get('progress-reports/{report}', [LearningProgressController::class, 'adminShow'])->whereNumber('report');
-        Route::get('safety-reports', [SafetyReportController::class, 'index']);
-        Route::get('safety-reports/{report}', [SafetyReportController::class, 'show'])->whereNumber('report');
-        Route::get('parent-verifications', [AdminParentVerification::class, 'index']);
-        Route::get('parent-verifications/{parent}', [AdminParentVerification::class, 'show'])->whereNumber('parent');
-        Route::get('parent-verifications/{parent}/document', [AdminParentVerification::class, 'document'])->whereNumber('parent');
-        Route::patch('parent-verifications/{parent}/approve', [AdminParentVerification::class, 'approve'])->whereNumber('parent');
-        Route::patch('parent-verifications/{parent}/reject', [AdminParentVerification::class, 'reject'])->whereNumber('parent');
         Route::apiResource('topics.curriculum-lessons', CurriculumLessonController::class)
             ->parameters(['curriculum-lessons' => 'curriculumLesson'])
             ->scoped(['curriculumLesson' => 'id']);
@@ -274,7 +251,6 @@ Route::prefix('admin')->group(function () {
 
         Route::get('/users', [UserController::class, 'index']);
         Route::get('/users/{user}', [UserController::class, 'show']);
-        Route::patch('/children/{child}/restore', [ManagedChildController::class, 'restore'])->whereNumber('child');
         Route::patch('/users/{user}/status', [UserController::class, 'updateStatus']);
         Route::delete('/users/{user}', [UserController::class, 'destroy']);
 
@@ -342,11 +318,15 @@ Route::prefix('admin')->group(function () {
             'payments/{payment}/refund-eligibility',
             [PaymentController::class, 'refundEligibility']
         );
+        Route::get('refund-requests', [PaymentController::class, 'refundRequests']);
+        Route::get('refund-requests/{refundRequest}', [PaymentController::class, 'showRefundRequest']);
+        Route::patch('refund-requests/{refundRequest}', [PaymentController::class, 'updateRefundRequest']);
 
         Route::get(
             'earnings',
             [EarningsController::class, 'index']
         );
+        Route::apiResource('payouts', PayoutController::class)->only(['index', 'show', 'store', 'update']);
 
         Route::get(
             'earnings/{teacher}',

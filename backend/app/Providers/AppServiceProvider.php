@@ -12,6 +12,10 @@ use App\Models\TeacherProfile;
 use App\Models\Topic;
 use App\Models\User;
 use App\Observers\WorkflowObserver;
+use App\Services\AiAssistant\Contracts\LanguageModelProvider;
+use App\Services\AiAssistant\Providers\GroqLanguageModelProvider;
+use App\Services\AiAssistant\Providers\MockLanguageModelProvider;
+use App\Services\AiAssistant\Providers\OllamaLanguageModelProvider;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,7 +25,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(LanguageModelProvider::class, static function (): LanguageModelProvider {
+            return match (config('ai_assistant.provider', 'mock')) {
+                'ollama' => new OllamaLanguageModelProvider,
+                'groq' => new GroqLanguageModelProvider,
+                default => new MockLanguageModelProvider,
+            };
+        });
     }
 
     /**

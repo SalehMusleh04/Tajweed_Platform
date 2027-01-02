@@ -6,16 +6,16 @@ import { getWebsiteAccount, logoutPublic, announceAccountSessionChange, accountS
 import useRequest from '../../shared/api/useRequest'
 import { useLocale } from '../../shared/i18n/locale'
 import NotificationBell from '../admin/components/Header/NotificationBell'
+import MessagingBadge from '../../features/messaging/MessagingBadge'
 import { publicReturn } from '../../features/auth/api/authNavigation'
 import WebsiteFooter from './WebsiteFooter'
-import { roleFeatureUnavailable } from '../../config/features'
+import { aiAssistantEnabled, roleFeatureUnavailable } from '../../config/features'
 import FeatureUnavailable from '../../shared/components/FeatureUnavailable'
+import { CreditBalanceLink, CreditBalanceProvider } from '../../features/subscriptions/CreditBalanceProvider'
 
 const publicLinks = [
     ['الرئيسية', '/'],
     ['ابحث عن معلم', '/find-teachers', '/student/discover', true],
-    ['المنهج التعليمي', '/curriculum'],
-    ['كيف تعمل المنصة؟', '/how-it-works'],
     ['الاشتراكات', '/pricing'],
 ]
 const accountLinks = [
@@ -57,7 +57,7 @@ function SiteLink({ label, to, utility = false, onNavigate, hint }) {
     if (!to) return <span aria-disabled="true" title={hint ?? unavailable}
         className={utility ? 'px-2 text-sidebar-text' : item + ' text-muted hover:bg-transparent'}>{name}<span className="sr-only"> · {unavailable}</span></span>
     return <NavLink end={to !== '/curriculum'} to={to} title={hint} onClick={onNavigate} className={({ isActive }) => utility
-        ? 'inline-flex min-h-9 items-center rounded px-2 underline-offset-4 hover:underline focus-visible:outline-2'
+        ? 'inline-flex min-h-9 items-center rounded px-2  animated-underline focus-visible:outline-2'
         : item + (isActive ? ' bg-soft-surface text-forest' : '')}>{name}{hint && <span className="sr-only"> · {hint}</span>}</NavLink>
 }
 
@@ -78,7 +78,7 @@ function AccountActions({ links, onNavigate, busy, onLogout }) {
 }
 
 export default function WebsiteLayout({ student, signOut, loading = false, children }) {
-    const { t } = useLocale()
+    const { t, locale } = useLocale()
     const location = useLocation()
     const loginReturn = publicReturn(location.pathname + location.search + location.hash)
     const loginState = loginReturn ? { from: loginReturn } : undefined
@@ -90,7 +90,9 @@ export default function WebsiteLayout({ student, signOut, loading = false, child
     const [error, setError] = useState('')
     const name = [student?.first_name, student?.last_name].filter(Boolean).join(' ')
     const canBook = student?.can_book === true
-    const links = publicLinks
+    const links = aiAssistantEnabled
+        ? [...publicLinks, [locale === 'en' ? 'Tajweed assistant' : 'مساعد التجويد', '/assistant']]
+        : publicLinks
     const visibleAccountLinks = accountLinks.filter(([, , adult]) => !adult || canBook)
     if (student?.email_verified === false) visibleAccountLinks.push(['تحقّق من بريدك الإلكتروني', '/verify-email'])
 
@@ -164,12 +166,14 @@ export default function WebsiteLayout({ student, signOut, loading = false, child
             </nav>
         </div>
         <header className="sticky top-0 z-30 border-b border-line bg-surface shadow-sm">
-            <div className="mx-auto flex min-h-17 max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:px-6">
+            <div className="mx-auto flex min-h-17 max-w-7xl flex-nowrap items-center justify-between gap-2 px-2 py-2 sm:gap-3 sm:px-6">
                 <Brand />
                 <nav aria-label={t('القائمة الرئيسية')} className="hidden flex-wrap items-center justify-center gap-0.5 lg:flex"><Navigation {...{ links, student, canBook }} /></nav>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                     {student ? <>
+                        {canBook && <CreditBalanceLink compact />}
                         <NotificationBell key={student.id} basePath="/student" showCountStatus />
+                        <MessagingBadge basePath="/student" />
                         <details ref={profile} className="relative hidden lg:block" onKeyDown={(event) => {
                             if (event.key === 'Escape' && event.currentTarget.open) {
                                 event.stopPropagation()
@@ -265,6 +269,7 @@ export function PublicWebsite({ children, metadata, minimal = false }) {
     }, [hasAccount])
 
     const student = session.data?.role === 'student' ? session.data : null
+    const publicAccount = session.data?.role === 'admin' ? null : session.data
     async function signOut() {
         await logoutPublic()
         announceAccountSessionChange()
@@ -273,8 +278,10 @@ export function PublicWebsite({ children, metadata, minimal = false }) {
 
     const content = roleFeatureUnavailable(session.data?.role)
         ? <main><FeatureUnavailable signOut={signOut} /></main>
-        : typeof children === 'function' ? children(session.data, session) : children ??
-            <HomeHero account={session.data} loading={session.loading} failed={Boolean(session.error)} retry={session.refetch} />
+        : typeof children === 'function' ? children(publicAccount, session) : children ??
+            <HomeHero account={publicAccount} loading={session.loading} failed={Boolean(session.error)} retry={session.refetch} />
     if (minimal) return content
-    return <WebsiteLayout student={student} loading={session.loading || Boolean(session.error)} signOut={signOut}>{content}</WebsiteLayout>
+    return <CreditBalanceProvider student={student}>
+        <WebsiteLayout student={student} loading={session.loading || Boolean(session.error)} signOut={signOut}>{content}</WebsiteLayout>
+    </CreditBalanceProvider>
 }

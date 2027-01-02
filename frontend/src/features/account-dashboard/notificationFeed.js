@@ -65,6 +65,11 @@ export function presentNotification(notice, locale) {
     const { entity, entity_id: id } = notice.data
     const validId = Number.isSafeInteger(id) && id > 0
     let to = null
+    if (type === 'message.received') return {
+        Icon, title: locale === 'en' ? 'New message' : 'رسالة جديدة',
+        to: '/student/messages' + (entity === 'conversation' && validId ? '?participant=' + id : ''),
+        category: locale === 'en' ? 'Messages' : 'الرسائل',
+    }
     if (Object.hasOwn(events, type)) {
         if (group === 'booking') to = entity === 'booking' && validId ? '/student/bookings/' + id : '/student/bookings'
         if (group === 'progress') to = '/student/my-progress'

@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Link } from 'react-router-dom'
-import { BookOpen, Menu, X, LogOut, Languages, ArrowRightLeft } from 'lucide-react'
-import ModalDialog from '../../shared/components/ModalDialog'
+import { BookOpen, Menu, X, LogOut, Languages } from 'lucide-react'
 import styles from '../../shared/styles/AdminDirectory.module.css'
-import { ChildMode } from '../auth/components/FamilyAccount'
-import { FEATURES } from '../../config/features'
 
-export default function DashboardLayout({ mode, tabs, title, profile, locale, setLocale, refresh, signOut, children }) {
+export default function DashboardLayout({ mode, tabs, title, profile, locale, setLocale, signOut, children }) {
     const [menu, setMenu] = useState(false)
-    const [pin, setPin] = useState(false)
     const [leaving, setLeaving] = useState(false)
     const [error, setError] = useState('')
     const en = locale === 'en'
@@ -42,11 +38,9 @@ export default function DashboardLayout({ mode, tabs, title, profile, locale, se
                     <button type="button" className={styles.secondary} onClick={() => setLocale(en ? 'ar' : 'en')}>
                         <Languages size={17} aria-hidden="true" />{tr('English', 'العربية')}
                     </button>
-                    {mode === 'child' && FEATURES.parentExperience ? <button type="button" className={styles.secondary} onClick={() => setPin(true)}>
-                        <ArrowRightLeft size={17} aria-hidden="true" />{tr('وضع ولي الأمر', 'Parent mode')}
-                    </button> : <button type="button" disabled={leaving} className={styles.secondary} onClick={exit}>
+                    <button type="button" disabled={leaving} className={styles.secondary} onClick={exit}>
                         <LogOut size={17} aria-hidden="true" />{tr('خروج', 'Sign out')}
-                    </button>}
+                    </button>
                     <div className="lg:hidden"><button type="button" className={styles.secondary} aria-controls="account-navigation"
                         aria-expanded={menu} aria-label={tr('القائمة', 'Menu')} onClick={() => setMenu(!menu)}>
                         {menu ? <X size={18} /> : <Menu size={18} />}
@@ -71,8 +65,5 @@ export default function DashboardLayout({ mode, tabs, title, profile, locale, se
                 {children}
             </main>
         </div>
-        {pin && <ModalDialog direction={en ? 'ltr' : 'rtl'} closeLabel={tr('إغلاق', 'Close')} title={tr('الرجوع إلى وضع ولي الأمر', 'Return to parent mode')} onClose={() => setPin(false)}>
-            <ChildMode view="exit" refresh={refresh} />
-        </ModalDialog>}
     </div>
 }

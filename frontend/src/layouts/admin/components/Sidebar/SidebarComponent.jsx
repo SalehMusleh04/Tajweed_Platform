@@ -7,7 +7,6 @@ import styles from './Sidebar.module.css'
 
 function Sidebar({
     collapsed = false,
-    canReviewSafetyReports = false,
     logoSrc,
     onNavigate,
     onClose,
@@ -72,7 +71,7 @@ function Sidebar({
                         )}
 
                         <div className={styles.groupItems}>
-                            {group.items.filter((item) => !item.supportOnly || canReviewSafetyReports).map((item) => {
+                            {group.items.map((item) => {
                                 const Icon = item.icon
 
                                 const link = item.path
