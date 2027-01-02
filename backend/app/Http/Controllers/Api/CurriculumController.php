@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\CurriculumLesson;
 use App\Models\Topic;
 use App\Services\BookingSchedule;
 use App\Services\LearningProgress;
@@ -15,12 +16,16 @@ class CurriculumController extends Controller
 
     public function index()
     {
-        $topics = $this->topics()->with(['curriculumLessons' => $this->activeLessons(...)])->get()->groupBy('level');
+        $topics = $this->topics()->select(['id', 'level'])
+            ->withCount(['curriculumLessons' => fn ($query) => $query->where('is_active', true)])
+            ->addSelect(['first_title' => CurriculumLesson::query()->select('title')
+                ->whereColumn('topic_id', 'topics.id')->where('is_active', true)->orderBy('id')->limit(1)])
+            ->get()->groupBy('level');
         return ['data' => collect(self::LEVELS)->map(function ($name, $key) use ($topics) {
             $group = $topics->get($name, collect());
             return ['key' => $key, 'name' => $name, 'topic_count' => $group->count(),
-                'lesson_count' => $group->sum(fn ($topic) => $topic->curriculumLessons->count()),
-                'outcomes' => $group->flatMap(fn ($topic) => $topic->curriculumLessons->take(1)->pluck('title'))->take(3)->values()];
+                'lesson_count' => $group->sum('curriculum_lessons_count'),
+                'outcomes' => $group->where('curriculum_lessons_count', '>', 0)->take(3)->pluck('first_title')->values()];
         })->values()];
     }
 

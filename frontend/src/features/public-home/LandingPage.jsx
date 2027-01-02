@@ -1,4 +1,7 @@
 import learningImage from '../../assets/tajweed-hero-learning.jpg'
+import heroSmall from '../../assets/tajweed-hero-learning-480.webp'
+import heroMedium from '../../assets/tajweed-hero-learning-800.webp'
+import heroLarge from '../../assets/tajweed-hero-learning-1199.webp'
 import { useEffect, useRef, useState } from 'react'
 import { loadPublicCollection } from './publicDataCache'
 import api from '../../shared/api/axiosClient'
@@ -324,7 +327,9 @@ export default function LandingPage({ account }) {
                     {!visitor && student && <p className={styles.heroNote}><BadgeCheck size={17} aria-hidden="true" />{t('دروس فردية مع معلّمين معتمدين')}</p>}
                 </div>
                 <figure className={styles.heroVisual}>
-                    <img src={learningImage} width="1199" height="1312" fetchPriority="high"
+                    <img src={learningImage} width="1199" height="1312" fetchPriority="high" decoding="async"
+                        srcSet={[heroSmall + ' 480w', heroMedium + ' 800w', heroLarge + ' 1199w'].join(', ')}
+                        sizes="(max-width: 767px) 100vw, (max-width: 1280px) 48vw, 600px"
                         alt={t('طالب يتعلّم التجويد عن بُعد وأمامه مصحف على حامل خشبي')} />
                     <figcaption><BookOpenCheck size={18} aria-hidden="true" /><span>{t('تعلّم مباشر ومنهج متدرّج')}</span></figcaption>
                 </figure>

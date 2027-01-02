@@ -6,6 +6,10 @@ use App\Services\AiKnowledge\KnowledgeSnapshot;
 
 final class QuranReferenceResolver
 {
+    private const LETTERS = ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ٱ' => 'ا', 'ى' => 'ي', 'ة' => 'ه'];
+
+    private array $searchText = [];
+
     public function __construct(private readonly KnowledgeSnapshot $snapshot, private readonly SurahNameMap $names) {}
 
     public function resolve(string $question, array $context = []): array
@@ -134,7 +138,7 @@ final class QuranReferenceResolver
             if (preg_match('/[\x{0640}\p{Mn}\p{Me}]/u', $character)) {
                 continue;
             }
-            $replacement = strtr($character, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ٱ' => 'ا', 'ى' => 'ي', 'ة' => 'ه']);
+            $replacement = strtr($character, self::LETTERS);
             $replacementCharacters = preg_split('//u', $replacement, -1, PREG_SPLIT_NO_EMPTY) ?: [];
             foreach ($replacementCharacters as $replacementCharacter) {
                 if (preg_match('/[\p{L}\p{N}]/u', $replacementCharacter)) {
@@ -170,8 +174,20 @@ final class QuranReferenceResolver
     private function findNormalized(string $needle, array $verses): array
     {
         $matches = [];
-        foreach ($verses as $verse) {
+        foreach ($verses as $key => $verse) {
             $source = $verse['text_uthmani'] ?? '';
+            // Build the expensive source offset map only for potential matches.
+            if (($this->searchText[$key]['source'] ?? null) !== $source) {
+                $text = preg_replace('/[^\p{L}\p{N}\s]/u', '', str_replace("\u{0640}", '', $source));
+                $this->searchText[$key] = [
+                    'source' => $source,
+                    'text' => $text === null ? null : preg_replace('/\s+/u', ' ', mb_strtolower(strtr($text, self::LETTERS), 'UTF-8')),
+                ];
+            }
+            $searchable = $this->searchText[$key]['text'];
+            if ($searchable !== null && ! str_contains($searchable, $needle)) {
+                continue;
+            }
             $normalized = $this->normalizeWithMap($source);
             $offset = 0;
             while (($position = mb_strpos($normalized['text'], $needle, $offset, 'UTF-8')) !== false) {
