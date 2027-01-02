@@ -94,7 +94,7 @@ function TopicDetails({ data, account, t, number }) {
             {data.description && <p dir="auto" className="wrap-anywhere text-heading">{data.description}</p>}
         </header>
         {account?.role === 'student' && progress.error && <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            {t('تعذّر تحميل تقدّمك.')}{' '}<button type="button" className="min-h-11 font-bold underline" onClick={progress.refetch}>{t('إعادة المحاولة')}</button>
+            {t('تعذّر تحميل تقدّمك.')}{' '}<button type="button" className="min-h-11 font-bold animated-underline" onClick={progress.refetch}>{t('إعادة المحاولة')}</button>
         </div>}
         {saved?.total > 0 && <div className="max-w-sm">
             <ProgressBar variant="curriculum" label={t('تقدّمك في الموضوع')}
@@ -132,9 +132,9 @@ export default function CurriculumPage({ account }) {
     const data = request.data
     return <main className="mx-auto grid max-w-7xl gap-5 px-3 py-6 sm:px-6">
         {level && <nav aria-label={t('مسار التنقل')} className="flex flex-wrap items-center gap-2 text-sm">
-            <Link to={root} className="font-bold underline underline-offset-4">{t('المنهج التعليمي')}</Link>
+            <Link to={root} className="font-bold animated-underline ">{t('المنهج التعليمي')}</Link>
             {valid && <><Arrow size={14} aria-hidden="true" />
-                {topicId ? <Link to={root + '/' + level} className="font-bold underline underline-offset-4">{t(levels[level].label)}</Link>
+                {topicId ? <Link to={root + '/' + level} className="font-bold animated-underline ">{t(levels[level].label)}</Link>
                     : <span aria-current="page">{t(levels[level].label)}</span>}
                 {topicId && data && <><Arrow size={14} aria-hidden="true" /><span aria-current="page"><bdi>{t(data.name)}</bdi></span></>}
             </>}

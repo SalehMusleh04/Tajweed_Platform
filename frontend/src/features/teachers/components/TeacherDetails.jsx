@@ -58,7 +58,7 @@ export default function TeacherDetails({ id, onClose, onReviewed, onChanged }) {
 
             {detail.loading && <p role="status" className="py-6 text-muted">{t('جارٍ تحميل ملف المعلّم…')}</p>}
             {detail.error && <p role="alert" className="py-6 text-danger">
-                تعذّر تحميل الملف. <button type="button" className="font-bold underline" onClick={detail.refetch}>{t('إعادة المحاولة')}</button>
+                تعذّر تحميل الملف. <button type="button" className="font-bold animated-underline" onClick={detail.refetch}>{t('إعادة المحاولة')}</button>
             </p>}
             {teacher && (
                 <div className="grid gap-5">

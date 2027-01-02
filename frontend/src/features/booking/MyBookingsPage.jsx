@@ -7,7 +7,9 @@ import FormFeedback from '../../shared/components/FormFeedback'
 import ModalDialog from '../../shared/components/ModalDialog'
 import { readFormValues } from '../../shared/utils/formValues'
 import { useLocale } from '../../shared/i18n/locale'
+import { announceSubscriptionBalanceUpdate } from '../subscriptions/subscriptionUpdates'
 import { TeacherAvatar } from '../teacher-discovery/TeacherCard'
+import ContactTeacher from '../messaging/ContactTeacher'
 import { Availability } from '../teacher-discovery/TeacherProfileSections'
 import { button, panel, primary } from '../teacher-discovery/teacherProfile'
 
@@ -146,6 +148,7 @@ function Detail({ booking, mutate, request, busy, feedback, back, detailPath, ac
         <h1 className="text-3xl font-extrabold">{t('تفاصيل الدرس')}</h1>
         <BookingHeader booking={booking} zone={booking.timezone} full>
             {booking.teacher?.profile_id && <Link className={button} to={'/teachers/' + booking.teacher.profile_id}>{t('عرض الملف الشخصي')}</Link>}
+            {booking.teacher?.profile_id && <ContactTeacher teacher={{ ...booking.teacher, id: booking.teacher.profile_id }} />}
         </BookingHeader>
         <div className="flex flex-wrap items-start gap-4">
             <section className={panel + ' grid flex-[2_1_19rem] gap-3'}>
@@ -262,6 +265,7 @@ export default function MyBookingsPage({ account, session }) {
         try {
             await api.get('/sanctum/csrf-cookie', options)
             await api.patch('/api' + detailPath + '/' + action, payload, options)
+            if (action === 'cancel') announceSubscriptionBalanceUpdate()
             done()
         } catch (error) {
             const status = error.response?.status

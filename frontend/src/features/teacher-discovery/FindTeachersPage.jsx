@@ -104,7 +104,7 @@ function DesktopFilters({ query, apply, clear, ...props }) {
     return <aside className={panel + ' hidden self-start lg:block'}>
         <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="font-extrabold">{props.t('الفلاتر')}</h2>
-            <button type="button" className="min-h-11 text-sm underline" onClick={() => {
+            <button type="button" className="min-h-11 text-sm animated-underline" onClick={() => {
                 setPending(null)
                 clear()
             }}>{props.t('مسح الكل')}</button>
@@ -283,7 +283,7 @@ export default function FindTeachersPage() {
                     <h2 className="text-lg font-extrabold">{t(filterKey || search ? 'لا يوجد معلّمون مطابقون.' : 'لا يوجد معلّمون متاحون للعرض حاليًا.')}</h2>
                     {(filterKey || search) && <button type="button" className={button + ' mt-2'} onClick={() => setParams({})}>{t('مسح الكل')}</button>}
                 </div>}
-                {results.data?.data.map(teacher => <TeacherCard key={teacher.id} teacher={teacher} />)}
+                {results.data?.data.map(teacher => <TeacherCard key={teacher.id} teacher={teacher} canMessage={results.data.viewer === 'student'} />)}
                 {results.data && <PageLinks page={results.data} {...{ query, t }} />}
             </section>
         </div>

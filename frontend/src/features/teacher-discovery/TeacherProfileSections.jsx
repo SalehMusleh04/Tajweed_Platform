@@ -79,7 +79,7 @@ export function About({ bio, t }) {
     }, [bio, open])
     return <Section id="teacher-about" title={t('نبذة عن المعلم')}>
         <p ref={paragraph} dir="auto" className={'wrap-anywhere whitespace-pre-line leading-7 text-heading ' + (open ? '' : 'line-clamp-4')}>{bio}</p>
-        {long && <button type="button" className="min-h-11 font-bold underline underline-offset-4"
+        {long && <button type="button" className="min-h-11 font-bold animated-underline "
             aria-expanded={open} onClick={() => setOpen(!open)}>{t(open ? 'عرض أقل' : 'عرض المزيد')}</button>}
     </Section>
 }
@@ -140,7 +140,7 @@ export function Availability({ profile, selection, week, day, setWeek, setDay, s
     const dateLabel = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })
     const time = new Intl.DateTimeFormat(locale, { timeZone: profile.timezone, hour: '2-digit', minute: '2-digit' })
     const days = Array.from({ length: 7 }, (_, index) => addDays(week, index))
-    const restricted = ['guardian', 'restricted', 'trial_unavailable'].includes(slots.data?.viewer)
+    const restricted = ['restricted', 'trial_unavailable'].includes(slots.data?.viewer)
     const grouped = Map.groupBy(restricted ? [] : slots.data?.data ?? [], slot => dayOf(slot.starts_at))
     const Prev = locale === 'ar' ? ChevronRight : ChevronLeft
     const Next = locale === 'ar' ? ChevronLeft : ChevronRight

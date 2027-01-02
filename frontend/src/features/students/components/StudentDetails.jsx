@@ -49,7 +49,7 @@ export default function StudentDetails({ id, onClose, onUpdated, onConflict }) {
 
             {detail.loading && <p role="status" className="py-6 text-muted">{t('جارٍ تحميل ملف الطالب…')}</p>}
             {detail.error && <p role="alert" className="py-6 text-danger">
-                تعذّر تحميل الملف. <button type="button" className="font-bold underline" onClick={detail.refetch}>{t('إعادة المحاولة')}</button>
+                تعذّر تحميل الملف. <button type="button" className="font-bold animated-underline" onClick={detail.refetch}>{t('إعادة المحاولة')}</button>
             </p>}
             {student && (
                 <div className="grid gap-5">
@@ -60,13 +60,6 @@ export default function StudentDetails({ id, onClose, onUpdated, onConflict }) {
                         <div><dt>{t('حجوزات الطالب')}</dt><dd>{student.student_bookings_count ?? '—'}</dd></div>
                         <div><dt>{t('اشتراكات باسم الطالب')}</dt><dd>{student.subscriptions_count ?? '—'}</dd></div>
                     </dl>
-                    <section className={styles.detailsText}>
-                        <h3>{t('ولي الأمر')}</h3>
-                        {student.parent ? <>
-                            <p>{personName(student.parent, 'ولي الأمر')}</p>
-                            <bdi className="wrap-anywhere text-sm text-muted">{student.parent.email}</bdi>
-                        </> : <p>{student.parent_id ? 'بيانات ولي الأمر غير متاحة.' : 'حساب مستقل'}</p>}
-                    </section>
 
                     {canUpdate && (
                         <section className="grid gap-3 border-t border-line pt-4" aria-label="إدارة حساب الطالب">

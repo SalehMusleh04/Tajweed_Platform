@@ -1,10 +1,5 @@
-import { FEATURES } from '../../config/features'
-
-const accountEligibility = FEATURES.parentExperience
-    ? ['يمكن للجميع تصفّح الموقع بالعربية أو الإنجليزية. يبدأ التسجيل المستقل للطالب من عمر 11 عامًا، وتخضع الحجوزات والمدفوعات لقيود حسابات القاصرين وصلاحيات ولي الأمر.',
-        'Anyone can browse in Arabic or English. Independent student registration starts at age 11. Booking and payment are subject to minor-account and guardian permissions.']
-    : ['يمكن للجميع تصفّح الموقع بالعربية أو الإنجليزية. يبدأ التسجيل المستقل للطالب من عمر 11 عامًا. الحجز والدفع غير متاحَين للطالب المستقل دون 18 عامًا.',
-        'Anyone can browse in Arabic or English. Independent student registration starts at age 11. Booking and payment are unavailable to independent students under 18.']
+const accountEligibility = ['يمكن للجميع تصفّح الموقع بالعربية أو الإنجليزية. يبدأ التسجيل المستقل للطالب من عمر 12 عامًا، ويمكنه الاشتراك وحجز الدروس مثل أي طالب آخر.',
+        'Anyone can browse in Arabic or English. Independent student registration starts at age 12, and students can subscribe and book lessons like any other student.']
 
 export default [
     {
@@ -50,9 +45,9 @@ export default [
             [['متى يظهر رابط اللقاء؟', 'When is the meeting link available?'],
                 ['إذا أضاف المعلّم رابطًا لحجز مؤكّد، يظهر في تفاصيله ابتداءً من عشر دقائق قبل البداية وحتى انتهاء الموعد. يُفتح اللقاء عبر الرابط الذي يقدّمه المعلّم.',
                     'If the teacher adds a link to a confirmed booking, it appears in the details from ten minutes before the start until the session ends. Join through the link supplied by the teacher.'], '/student/bookings'],
-            [['كيف أبلغ عن مشكلة في درس؟', 'How do I report a lesson issue?'],
-                ['يمكن لصاحب الحجز المؤهّل فتح اعتراض من تفاصيل الحجز خلال 24 ساعة من تسجيل المعلّم الإكمال، ما دام الحجز بانتظار الاعتماد. لبلاغات السلوك والسلامة، استخدم الإبلاغ المخصص بعد الدخول.',
-                    'The eligible booking owner can dispute completion from the booking details within 24 hours of the teacher recording it, while approval is pending. For conduct or safety concerns, use the dedicated report after signing in.'], '/contact'],
+            [['كيف أقدّم اعتراضًا على درس؟', 'How do I dispute a lesson?'],
+                ['يمكن لصاحب الحجز المؤهّل فتح اعتراض من تفاصيل الحجز خلال 24 ساعة من تسجيل المعلّم الإكمال، ما دام الحجز بانتظار الاعتماد.',
+                    'The eligible booking owner can dispute completion from the booking details within 24 hours of the teacher recording it, while approval is pending.'], '/student/bookings'],
         ],
     },
     {
@@ -74,8 +69,8 @@ export default [
                 ['يمكن للطالب المؤهّل فتح سجل المدفوعات وتفاصيل الدفعة من حسابه. تابع حالة الدفعة هناك أو في صفحة نتيجة الدفع بعد العودة من صفحة الدفع المستضافة.',
                     'Eligible students can open Payment History and payment details from their account. Check the status there or on the payment result page when returning from hosted checkout.'], '/student/payment-history'],
             [['كيف يُتحقق من نجاح الدفع؟', 'How are successful payments verified?'],
-                ['يعمل تكامل Stripe في الوضع التجريبي. يتحقق الخادم من إشعار الدفع الموقّع قبل تفعيل الاشتراك وإصدار الرصيد. عودة المتصفح إلى صفحة النجاح وحدها لا تغيّر حالة الدفع.',
-                    'The Stripe integration operates in test mode. The server checks a signed payment event before activating the subscription or issuing credits. Returning to the success page alone does not change payment status.']],
+                ['يتحقق الخادم من إشعار الدفع الموقّع قبل تفعيل الاشتراك وإصدار الرصيد. عودة المتصفح إلى صفحة النجاح وحدها لا تغيّر حالة الدفع.',
+                    'The server checks a signed payment event before activating the subscription or issuing credits. Returning to the success page alone does not change payment status.']],
             [['ما سياسة الاسترداد الحالية؟', 'What is the current refund policy?'],
                 ['تُفحص أهلية اشتراك نشط غير مستخدم خلال 48 ساعة من دفعة ناجحة، مع التحقق من الحجوزات والأرصدة المحجوزة وسجل الدفعات. تقديم طلب استرداد ومعالجته غير متاحين حاليًا من الموقع.',
                     'The eligibility check considers an active, unused subscription within 48 hours of a successful payment and checks bookings, reserved credits and payment history. The website does not currently accept or process refund requests.'], '/student/my-subscription'],

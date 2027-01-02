@@ -1,4 +1,4 @@
-import { adminResourceUnavailable, roleFeatureUnavailable } from '../../../config/features'
+import { roleFeatureUnavailable } from '../../../config/features'
 
 const teacherProfile = /^\/teachers\/[1-9][0-9]*$/
 const curriculum = /^\/curriculum(?:\/(?:foundation|intermediate|advanced)(?:\/topics\/[1-9][0-9]*)?)?$/
@@ -27,11 +27,9 @@ export function accountDestination(account, state) {
     const intended = path ? path.pathname + path.search + path.hash : null
     if (roleFeatureUnavailable(account.role)) return '/feature-unavailable'
     if (account.role === 'admin') return path && /^\/admin(?:\/|$)/.test(path.pathname) && !/^\/admin\/login\/?$/.test(path.pathname)
-        && !adminResourceUnavailable(path.pathname.split('/')[2]?.toLowerCase()) ? intended : '/admin'
+        ? intended : '/admin'
     if (['student', 'teacher'].includes(account.role) && path?.pathname === '/verify-email') return '/verify-email'
     if (account.role === 'teacher') return path && /^\/teacher(?:\/|$)/.test(path.pathname) ? intended : '/teacher'
-    if (account.role === 'parent') return '/parent'
-    if (account.role === 'child') return '/child'
     return publicReturn(intended) ?? (path && [studentPage, studentBookingPage, bookingPage, checkoutPage, paymentPage].some(pattern => pattern.test(path.pathname))
         ? intended : '/student')
 }
@@ -42,4 +40,3 @@ export function authReturnState(destination, state) {
     if (checkoutPage.test(pathname)) return { bookingDraft: state?.bookingDraft }
     return teacherProfile.test(pathname) ? { from: state?.discoveryFrom, selection: state?.selection } : undefined
 }
-

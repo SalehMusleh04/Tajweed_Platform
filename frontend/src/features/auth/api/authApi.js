@@ -35,6 +35,12 @@ export function login(credentials) {
     return startAccountRequest('login', credentials)
 }
 
+export async function loginAdmin(credentials) {
+    await axiosClient.get('/sanctum/csrf-cookie', config)
+    const { data } = await axiosClient.post('/api/admin/login', credentials, config)
+    return data.user
+}
+
 export function requestPasswordReset(data) {
     return startAccountRequest('forgot-password', data)
 }
@@ -52,33 +58,13 @@ export async function getPublicAccount(signal) {
     return data.data
 }
 
-export async function getFamilyContext(signal) {
-    const { data } = await axiosClient.get('/api/account/family-mode', { ...config, signal })
-    return data.data
-}
-
 export async function getWebsiteAccount(signal) {
     try {
         return await getPublicAccount(signal)
     } catch (error) {
         if (error.response?.status === 401) return null
-        if (error.response?.status === 403 && !signal?.aborted) {
-            // The regular identity endpoint is forbidden during an existing Child Mode session.
-            const context = await getFamilyContext(signal)
-            if (context.mode === 'child') return { id: context.child?.id ?? 'child', role: 'child' }
-        }
         throw error
     }
-}
-
-export async function getChildren(signal) {
-    const { data } = await axiosClient.get('/api/account/children', { ...config, signal })
-    return data.data
-}
-
-export async function createChild(payload) {
-    const { data } = await axiosClient.post('/api/account/children', payload, config)
-    return data.data
 }
 
 export function submitQualifications(qualifications) {

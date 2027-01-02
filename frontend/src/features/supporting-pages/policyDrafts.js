@@ -1,9 +1,4 @@
-import { FEATURES } from '../../config/features'
-
-const serviceEligibility = FEATURES.parentExperience
-    ? ['تسهّل تجويد العثور على معلّم وحجز درس فردي عبر الإنترنت. يرتبط استخدام الحجز والدفع بأهلية الحساب. يملك ولي الأمر المخوّل صلاحيات محددة لإدارة حسابات الأطفال.',
-        'Tajweed helps users find a teacher and book an individual online lesson. Booking and payment depend on account eligibility. Authorized guardians have specific permissions to manage child accounts.']
-    : ['تسهّل تجويد العثور على معلّم وحجز درس فردي عبر الإنترنت. يرتبط استخدام الحجز والدفع بأهلية الحساب.',
+const serviceEligibility = ['تسهّل تجويد العثور على معلّم وحجز درس فردي عبر الإنترنت. يرتبط استخدام الحجز والدفع بأهلية الحساب.',
         'Tajweed helps users find a teacher and book an individual online lesson. Booking and payment depend on account eligibility.']
 
 export const terms = [
@@ -22,8 +17,8 @@ export const terms = [
         ['المدد المدعومة شهر أو 3 أو 6 أو 12 شهرًا وفق الخطط المنشورة. يصدر الرصيد عند تفعيل الاشتراك ويُحجز سعر الدرس عند الحجز. تُسوّى الأرصدة حسب نتيجة الحجز، وينتهي غير المستخدم منها بانتهاء الاشتراك دون ترحيل.',
             'Supported terms are 1, 3, 6 or 12 months, subject to published plans. Credits are issued on activation, then reserved at booking and settled according to the outcome. Unused credits expire at the end of the term without rollover.']],
     ['payments', ['الدفع والاسترداد', 'Payments and refunds'],
-        ['التكامل الحالي مع Stripe في الوضع التجريبي. يفحص النظام أهلية الاسترداد خلال 48 ساعة لاشتراك نشط غير مستخدم مع مراعاة حالة الدفعة والحجوزات والأرصدة. سير عمل طلبات الاسترداد وتنفيذها مؤجل.',
-            'Stripe integration currently operates in test mode. The system checks refund eligibility within 48 hours for a qualifying active, unused subscription, taking payment, bookings and credits into account. The refund request and processing workflow is deferred.']],
+        ['تُعالج الدفعات عبر مزوّد دفع إلكتروني. يفحص النظام أهلية الاسترداد خلال 48 ساعة لاشتراك نشط غير مستخدم مع مراعاة حالة الدفعة والحجوزات والأرصدة. سير عمل طلبات الاسترداد وتنفيذها مؤجل.',
+            'Payments are handled by an online payment provider. The system checks refund eligibility within 48 hours for a qualifying active, unused subscription, taking payment, bookings and credits into account. The refund request and processing workflow is deferred.']],
     ['learning', ['التقييم التعليمي وتقييم المعلّم', 'Learning assessments and teacher reviews'],
         ['تُسجّل تقارير التعلّم وفق تقييم المعلّم. يمكن لصاحب الحجز المؤهّل إرسال تقييم واحد بعد اعتماد الإكمال. التزم بموضوع الدرس عند كتابة التقييم وتجنّب معلومات الاتصال أو البيانات الخاصة.',
             'Learning reports reflect the teacher’s assessment. The eligible booking owner can submit one review after approved completion. Keep reviews relevant to the lesson and avoid sharing contact or private information.']],
@@ -43,17 +38,17 @@ export const privacy = [
         ['تُسجّل مواعيد الدروس وحالات الحجوزات ومعلومات اللقاء اللازمة للمشاركين. تظهر التقارير والتقييمات التعليمية وملاحظات المعلّم للجهات المخوّلة وفق صلتها بالدرس والحساب.',
             'The platform records lesson times, booking status and meeting information needed by participants. Reports, educational assessments and teacher feedback are available to authorized users according to their relationship to the lesson and account.']],
     ['payments', ['معلومات الدفع', 'Payment information'],
-        ['تُحفظ مراجع الدفع وقيمته وحالته والخطة المرتبطة به. يستقبل Stripe في الوضع التجريبي معلومات جلسة الدفع اللازمة، ومنها السعر والعملة ومرجع العملية. تُدخل بيانات البطاقة التجريبية في صفحة Stripe المستضافة.',
-            'The application stores payment references, amount, status and the related plan. In test mode Stripe receives the details needed for hosted checkout, including price, currency and a checkout reference. Test card details are entered on the Stripe-hosted page.']],
+        ['تُحفظ مراجع الدفع وقيمته وحالته والخطة المرتبطة به. تُرسل إلى مزوّد الدفع معلومات العملية اللازمة لإتمامها، ومنها السعر والعملة والمرجع. تُدخل بيانات البطاقة في صفحة الدفع الآمنة.',
+            'The application stores payment references, amount, status and the related plan. The payment provider receives the details needed to complete checkout, including price, currency and a transaction reference. Card details are entered on the secure payment page.']],
     ['sessions', ['الجلسات وملفات تعريف الارتباط', 'Sessions and cookies'],
         ['تستخدم المنصة ملفات تعريف ارتباط للجلسة ولحماية الطلبات، ويدعم التطبيق حفظ الجلسات في قاعدة البيانات وإدارتها من إعدادات الحساب. تُحفظ لغة العرض في المتصفح.',
             'The platform uses session and request-protection cookies. The application supports database-backed sessions and session management in Account Settings. The browser stores the display language.']],
     ['access', ['الاستخدام والوصول المصرّح به', 'Use and authorized access'],
         ['تُستخدم البيانات لإدارة الحسابات والحجوزات والاشتراكات وعرض التقدّم. تُقيّد واجهات الحساب والتقارير والمدفوعات بالصلاحيات، ويقتصر الوصول الإداري على الأدوار المخوّلة بحسب المهمة.',
             'Information is used to manage accounts, bookings and subscriptions and to display progress. Account, report and payment screens are access-controlled, with administrative access limited by role and purpose.']],
-    ['children', ['خصوصية الأطفال وأولياء الأمور', 'Children and guardian privacy'],
-        ['يحفظ النظام علاقة الحساب بولي الأمر عند إدارة طفل. تُقيّد وظائف الحجز والدفع للحسابات غير المؤهلة. التقييمات العامة لا تعرض هوية المراجع، وتُحجب التعليقات المرتبطة بالقاصرين وفق قواعد العرض الحالية.',
-            'The system records the guardian relationship for managed children. Booking and payment are restricted for ineligible accounts. Public reviews omit reviewer identity, and minor-associated written comments are hidden under the current display rules.']],
+    ['children', ['خصوصية الطلاب القاصرين', 'Privacy for minors'],
+        ['تُقيّد وظائف الحجز والدفع للحسابات غير المؤهلة. التقييمات العامة لا تعرض هوية المراجع، وتُحجب التعليقات المرتبطة بالقاصرين وفق قواعد العرض الحالية.',
+            'Booking and payment are restricted for ineligible accounts. Public reviews omit reviewer identity, and minor-associated written comments are hidden under the current display rules.']],
     ['retention', ['الحماية والاحتفاظ وإدارة الحساب', 'Protection, retention and account management'],
         ['يمكن تحديث الحقول المتاحة وإدارة جلسات الدخول من الحساب. لا تحدد هذه المسودة مدة احتفاظ، ولا تتوفر عملية حذف ذاتية للحساب حاليًا.',
             'Users can update supported account fields and manage sessions. This draft sets no retention period. Self-service account deletion is currently unavailable.']],

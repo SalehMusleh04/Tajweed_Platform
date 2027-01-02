@@ -54,7 +54,7 @@ function BookingCalendar({ selectedDate, setSelectedDate, calendar, schedule, sc
 
             </div>
 
-            <div className="my-6 flex items-center justify-between">
+            <div className="my-4 flex items-center justify-between">
 
                 <span className="text-sm font-bold text-sand">
                     {monthTitle}

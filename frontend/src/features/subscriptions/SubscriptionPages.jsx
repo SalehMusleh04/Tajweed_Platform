@@ -1,11 +1,13 @@
 import { useLocation, Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import api from '../../shared/api/axiosClient'
 import useRequest from '../../shared/api/useRequest'
 import FormFeedback from '../../shared/components/FormFeedback'
 import { useLocale } from '../../shared/i18n/locale'
 import { button, panel, primary } from '../teacher-discovery/teacherProfile'
 import { bookingReview } from '../booking/bookingDraft'
+import { announceSubscriptionBalanceUpdate, subscriptionBalanceChannel } from './subscriptionUpdates'
+import { CircleCheck } from 'lucide-react'
 
 const base = '/api/subscription-purchase'
 const options = { skipSessionCheck: true }
@@ -35,7 +37,7 @@ function Plan({ plan, children }) {
     const { t, locale } = useLocale()
     return <article className={panel + ' flex min-w-0 flex-col gap-3'}>
         <h2 className="wrap-anywhere text-xl font-extrabold"><bdi>{plan.name}</bdi></h2>
-        <div><bdi className="text-2xl font-extrabold">{amount(locale, plan.price_jod)}</bdi> · {t(durations[plan.duration_months])}</div>
+        <div><bdi className="text-2xl font-extrabold">{amount(locale, plan.checkout_amount ?? plan.price_jod, plan.checkout_currency)}</bdi> · {t(durations[plan.duration_months])}</div>
         <div className="flex flex-col gap-3">
             <p><bdi>{new Intl.NumberFormat(locale).format(plan.credits)}</bdi> {t('رصيد تعلّم')}</p>
             {plan.description && <p className="wrap-anywhere text-sm text-muted" dir="auto">{plan.description}</p>}
@@ -111,7 +113,7 @@ export function CheckoutPage() {
     const checkout = request.data
     const review = bookingReview(location.state?.bookingDraft)
     const [slotUnavailable, setSlotUnavailable] = useState(false)
-    const blocked = checkout?.active_subscription || (checkout?.pending_payment && checkout.pending_payment.plan_id !== checkout.plan.id)
+    const blocked = checkout?.active_subscription
     const error = request.error?.response
 
     async function pay() {
@@ -144,7 +146,7 @@ export function CheckoutPage() {
             }
             setErrorText(({ slot_unavailable: 'لم يعد الموعد متاحًا. اختر وقتًا آخر.',
                 offer_unavailable: 'عرض الدرس غير متاح حاليًا.', teacher_unavailable: 'المعلّم غير متاح للحجز حاليًا.',
-                active_subscription: 'لديك اشتراك فعّال بالفعل.', checkout_pending: 'لديك عملية دفع قيد المتابعة.',
+                active_subscription: 'لديك اشتراك فعّال بالفعل.', checkout_pending: 'ما زالت جلسة الدفع السابقة مفتوحة. أغلقها أو انتظر لحظات ثم أعد المحاولة.',
                 email_required: 'تحقّق من بريدك الإلكتروني أولًا.' })[message] ??
                 (failure.response?.status === 503 ? 'الدفع التجريبي غير مهيأ حاليًا.' : 'تعذّر بدء الدفع. حاول مرة أخرى.'))
         } finally {
@@ -159,24 +161,27 @@ export function CheckoutPage() {
         {!id(planId) ? <p role="alert">{t('الطلب غير متاح.')}</p> : error?.data?.message === 'email_required'
             ? <Link className={button + ' justify-self-start'} to="/verify-email">{t('تحقّق من بريدك الإلكتروني أولًا.')}</Link>
             : <RequestState request={request} />}
-        {checkout && <div className="grid items-start gap-4 md:grid-cols-2">
+        {checkout && <div className="mx-auto grid w-full max-w-2xl items-start gap-4">
             <Plan plan={checkout.plan} />
             <section className={panel + ' grid gap-3'}>
                 <h2 className="text-xl font-extrabold">{t('تفاصيل الدفع')}</h2>
                 <p>{t('هذه دفعة واحدة. ينتهي الاشتراك في نهاية مدته دون تجديد تلقائي.')}</p>
                 <p>{t('تنتهي الأرصدة غير المستخدمة بانتهاء مدة الاشتراك.')}</p>
                 <p>{t('نافذة طلب الاسترداد 48 ساعة إذا بقي الاشتراك دون استخدام.')}</p>
-                <p>{t('ستنتقل إلى صفحة Stripe لإتمام الدفع التجريبي بالبطاقة.')}</p>
-                {checkout.active_subscription && <p role="status">{t('لديك اشتراك فعّال بالفعل.')}</p>}
+                {!blocked && <p>{t('سيتم تحويلك إلى صفحة دفع آمنة لإتمام العملية.')}</p>}
+                {checkout.active_subscription && <>
+                    <p role="status">{t('لديك اشتراك فعّال بالفعل.')}</p>
+                    <Link className={primary} to="/student/my-subscription">{t('اشتراكي')}</Link>
+                </>}
                 {checkout.pending_payment && <Link className={button} to={'/payment/success?payment=' + checkout.pending_payment.id}
                     onClick={() => saveBooking(checkout.pending_payment.id, location.state?.bookingDraft)}>
                     {t('راجع حالة الدفع')}</Link>}
                 <FormFeedback message={t(errorText)} />
                 {slotUnavailable && <Link className={button} to={review.path} state={location.state.bookingDraft}>
                     {t('العودة إلى مراجعة الحجز')}</Link>}
-                <button type="button" className={primary} onClick={pay} disabled={busy || Boolean(blocked) || slotUnavailable}>
-                    {t(busy ? 'جارٍ بدء الدفع…' : 'المتابعة إلى الدفع')}
-                </button>
+                {!blocked && <button type="button" className={primary} onClick={pay} disabled={busy || slotUnavailable}>
+                    {t(busy ? 'جارٍ بدء الدفع…' : 'إتمام الدفع')}
+                </button>}
             </section>
         </div>}
     </Page>
@@ -196,14 +201,20 @@ export function PaymentResultPage({ account, cancelled = false }) {
     const location = useLocation()
     const [params] = useSearchParams()
     const payment = params.get('payment')
-    const request = useRequest(load, id(payment) ? '/payments/' + payment : null)
+    const request = useRequest(load, id(payment) ? '/payments/' + payment : null,
+        { refreshInterval: 5000, channel: subscriptionBalanceChannel })
     const result = request.data
-    const activated = result?.status === 'succeeded' && result.subscription
+    const activated = result?.status === 'succeeded' && Boolean(result.subscription)
     const active = activated && result.subscription.is_active
     const pending = result?.status === 'pending'
     const booking = result && account?.role === 'student' ? savedBooking(payment) : null
-    const title = active ? 'تم تفعيل اشتراكك بنجاح' : activated ? 'تفاصيل الاشتراك'
-        : pending && !cancelled ? 'جارٍ التحقق من الدفع' : 'حالة الدفع'
+    const title = activated ? 'تمت عملية الدفع بنجاح!' : pending && !cancelled ? 'جارٍ تأكيد عملية الدفع'
+        : cancelled || result?.status === 'cancelled' ? 'تم إلغاء عملية الدفع.'
+            : result?.status === 'failed' ? 'تعذّر إتمام عملية الدفع.' : 'حالة الدفع'
+
+    useEffect(() => {
+        if (activated) announceSubscriptionBalanceUpdate()
+    }, [activated])
 
     if (request.error?.response?.status === 401) {
         return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
@@ -211,23 +222,41 @@ export function PaymentResultPage({ account, cancelled = false }) {
     return <Page title={t(title)}>
         {!id(payment) ? <p role="alert">{t('الطلب غير متاح.')}</p> : <RequestState request={request} />}
         {result && <section className={panel + ' grid max-w-2xl gap-3'}>
+            {activated && <div className="grid justify-items-center gap-2 py-2 text-center">
+                <CircleCheck aria-hidden="true" className="size-14 text-forest motion-safe:animate-pulse" />
+                <p className="font-bold text-forest">{t('تم تفعيل اشتراكك وإضافة أرصدة التعلّم إلى حسابك.')}</p>
+            </div>}
             <h2 className="wrap-anywhere text-xl font-extrabold"><bdi>{result.plan_name}</bdi></h2>
             {activated ? <>
-                <p>{t('المبلغ المدفوع')} · <bdi>{amount(locale, result.amount, result.currency)}</bdi></p>
-                <p>{t(durations[result.duration_months])} · <bdi>{result.subscription.credits_total}</bdi> {t('رصيد تعلّم')}</p>
+                <dl className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid content-start gap-1 rounded-2xl border border-line bg-white/70 p-4">
+                        <dt className="text-sm text-muted">{t('المبلغ المدفوع')}</dt>
+                        <dd className="text-lg font-extrabold"><bdi>{amount(locale, result.amount, result.currency)}</bdi></dd>
+                    </div>
+                    <div className="grid content-start gap-1 rounded-2xl border border-line bg-white/70 p-4">
+                        <dt className="text-sm text-muted">{t('الأرصدة المضافة')}</dt>
+                        <dd className="text-lg font-extrabold"><bdi>{new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(result.credits_added)}</bdi> {t('رصيد تعلّم')}</dd>
+                    </div>
+                    <div className="grid content-start gap-1 rounded-2xl border border-line bg-white/70 p-4">
+                        <dt className="text-sm text-muted">{t('الرصيد الإجمالي')}</dt>
+                        <dd className="text-lg font-extrabold"><bdi>{new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(result.total_balance)}</bdi> {t('رصيد تعلّم')}</dd>
+                    </div>
+                </dl>
+                <p>{t(durations[result.duration_months])}</p>
                 <p>{t('ينتهي الاشتراك في')} <bdi>{new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(new Date(result.subscription.expires_at))}</bdi></p>
+                <p>{t('رقم العملية')} · <bdi>#{result.reference}</bdi></p>
                 <p>{active ? t('اشتراك فعّال') : t(({ active: 'اشتراك منتهٍ', expired: 'اشتراك منتهٍ', cancelled: 'اشتراك ملغى' })[result.subscription.status] ?? 'تفاصيل الاشتراك')}</p>
-            </> : <p role="status">{t(pending ? cancelled ? 'غادرت صفحة الدفع. يمكنك استكمال المحاولة أو مراجعة حالتها.'
-                : 'ننتظر تأكيد الدفع وتفعيل الاشتراك.' : ({ failed: 'لم تكتمل عملية الدفع.', cancelled: 'أُغلقت جلسة الدفع.',
+            </> : <p role="status">{t(pending ? cancelled ? 'تم إلغاء عملية الدفع.'
+                : 'جارٍ تأكيد عملية الدفع. يرجى الانتظار قليلاً.' : ({ failed: 'تعذّر إتمام عملية الدفع. يمكنك المحاولة مرة أخرى.', cancelled: 'تم إلغاء عملية الدفع.',
                     refunded: 'تم استرداد المبلغ.' })[result.status] ?? 'تعذّر التحقق من الاشتراك.')}</p>}
             <div className="flex flex-wrap gap-2">
                 {pending && <button type="button" className={button} onClick={request.refetch}>{t('راجع حالة الدفع')}</button>}
                 {!activated && <Link className={button} to={'/checkout/subscription/' + result.plan_id}
                     state={{ bookingDraft: booking }}>{t('راجع خطة الاشتراك')}</Link>}
-                {active && booking && <Link className={primary} to="/booking/review" state={booking}>{t('تابع الحجز')}</Link>}
-                {activated && <Link className={button} to="/student/discover">{t('ابحث عن معلم')}</Link>}
+                {active && <Link className={primary} to={booking ? '/booking/review' : '/student/discover'}
+                    state={booking ?? undefined}>{t('احجز حصتك الآن')}</Link>}
                 {activated && <Link className={button} to="/curriculum">{t('المنهج التعليمي')}</Link>}
-                {activated && <Link className={button} to="/student/my-subscription">{t('اشتراكي')}</Link>}
+                {activated && <Link className={button} to="/student">{t('الانتقال إلى لوحة التحكم')}</Link>}
             </div>
         </section>}
         <Link className={button + ' justify-self-start'} to="/pricing" state={{ bookingDraft: booking }}>{t('استكشف خطط الاشتراك')}</Link>

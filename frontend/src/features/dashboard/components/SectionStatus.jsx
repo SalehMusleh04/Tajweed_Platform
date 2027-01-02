@@ -4,6 +4,6 @@ export default function SectionStatus({ request, loadingText, errorText }) {
 
     return <div role="alert" className="my-3 text-sm">
         {errorText}
-        <button type="button" onClick={request.refetch} className="ms-2 underline">إعادة المحاولة</button>
+        <button type="button" onClick={request.refetch} className="ms-2 animated-underline">إعادة المحاولة</button>
     </div>
 }

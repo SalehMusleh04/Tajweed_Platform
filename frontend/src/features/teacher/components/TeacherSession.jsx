@@ -46,14 +46,14 @@ export default function TeacherSession() {
     if (status === 403) {
         return <div role="alert" className="p-6">
             الوصول إلى لوحة المعلّم متاح لحساب معلّم نشط فقط.
-            <Link to="/login" className="ms-3 font-bold underline">العودة إلى الحساب</Link>
+            <Link to="/login" className="ms-3 font-bold animated-underline">العودة إلى الحساب</Link>
         </div>
     }
     if (session.loading) return <p role="status" className="p-6">جارٍ التحقق من الجلسة…</p>
     if (session.error || !session.data?.id) {
         return <div role="alert" className="p-6">
             تعذّر التحقق من الجلسة.
-            <button type="button" onClick={session.refetch} className="ms-3 underline">إعادة المحاولة</button>
+            <button type="button" onClick={session.refetch} className="ms-3 animated-underline">إعادة المحاولة</button>
         </div>
     }
 

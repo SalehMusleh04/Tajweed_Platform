@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, BookOpen, CircleCheck, Globe2, Pause, Play, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, CircleCheck, Globe2, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import styles from './AuthLayout.module.css'
 import { useLocale } from '../../../shared/i18n/locale'
@@ -32,8 +32,6 @@ function RegistrationToast({ signInRequired }) {
 
 export default function AuthLayout({ title, description, children, publicPage = false, wide = false }) {
     const location = useLocation()
-    const [paused, setPaused] = useState(false)
-    const MotionIcon = paused ? Play : Pause
     const { t, locale, setLocale } = useLocale()
 
     return (
@@ -41,7 +39,7 @@ export default function AuthLayout({ title, description, children, publicPage = 
             {location.state?.accountCreated && (
                 <RegistrationToast key={location.key} signInRequired={location.pathname === '/login'} />
             )}
-            {publicPage && <div className={styles.ambient} data-paused={paused} aria-hidden="true">
+            {publicPage && <div className={styles.ambient} aria-hidden="true">
                 <div className={styles.motif}><span /><span /></div>
             </div>}
             {publicPage && <header className={styles.toolbar}>
@@ -53,12 +51,6 @@ export default function AuthLayout({ title, description, children, publicPage = 
                     <ArrowLeft size={17} className="rtl:rotate-180" aria-hidden="true" />
                     {t('الرئيسية')}
                 </Link>
-                <button type="button" className={styles.motion} onClick={() => setPaused(value => !value)}
-                    aria-label={locale === 'en'
-                        ? (paused ? 'Resume background motion' : 'Pause background motion')
-                        : (paused ? 'استئناف حركة الخلفية' : 'إيقاف حركة الخلفية مؤقتًا')}>
-                    <MotionIcon size={17} aria-hidden="true" />
-                </button>
                 <button type="button" className={styles.language} aria-label={t('تغيير اللغة')}
                     onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}>
                     <Globe2 size={18} aria-hidden="true" />

@@ -29,7 +29,7 @@ function Lesson({ booking, timezone }) {
     </div>
 }
 
-function ReviewForm({ account, booking, refetch }) {
+function ReviewForm({ booking, refetch }) {
     const { locale } = useLocale()
     const tr = (ar, en) => locale === 'en' ? en : ar
     const navigate = useNavigate()
@@ -56,7 +56,7 @@ function ReviewForm({ account, booking, refetch }) {
         saving.current = true
         try {
             await api.get('/sanctum/csrf-cookie', options)
-            await api.post('/api/account/students/' + account.id + '/bookings/' + booking.id + '/review', { rating, comment }, options)
+            await api.post('/api/student/bookings/' + booking.id + '/review', { rating, comment }, options)
             navigate(reviewPath, { replace: true, state: { submitted: true } })
         } catch (failure) {
             const status = failure.response?.status
@@ -126,9 +126,9 @@ export default function StudentReviews({ account, session }) {
             : !valid || status === 404 ? <p role="alert">{tr('الحجز غير متاح.', 'This booking is unavailable.')}</p>
             : request.loading ? <p role="status">{tr('جارٍ التحميل…', 'Loading…')}</p>
             : request.error ? <p role="alert">{tr('تعذّر تحميل التقييمات.', 'Could not load reviews.')}{' '}
-                <button className="underline" onClick={request.refetch}>{tr('إعادة المحاولة', 'Try again')}</button></p>
+                <button className="animated-underline" onClick={request.refetch}>{tr('إعادة المحاولة', 'Try again')}</button></p>
             : null}
-        {booking && (booking.actions.review ? <ReviewForm key={booking.id} account={account} booking={booking} refetch={request.refetch} />
+        {booking && (booking.actions.review ? <ReviewForm key={booking.id} booking={booking} refetch={request.refetch} />
             : <section className={panel + ' grid gap-3'}>
                 <Lesson booking={booking} timezone={booking.timezone} />
                 <p role="status">{booking.review_submitted ? tr('سبق إرسال تقييم لهذا الحجز.', 'This booking has already been reviewed.')

@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, Coins, CreditCard, Layers, Library, ListChecks, Star, Users } from 'lucide-react'
+import { BookOpen, CalendarDays, Coins, CreditCard, Layers, Library, ListChecks, Star } from 'lucide-react'
 
 import { formatDirectoryDate as date, personName } from '../../shared/utils/directoryLabels'
 
@@ -23,6 +23,7 @@ const textFields = [field('name', 'الاسم', { required: true, maxLength: 100
 const activeField = field('is_active', 'نشط', { type: 'checkbox', defaultValue: true })
 const levels = options(['تأسيسي', 'تكميلي', 'متقدم'])
 const durations = [1, 3, 6, 12].map((value) => [value, value + ' شهر'])
+const planDurations = [1, 3, 6].map((value) => [value, value + ' شهر'])
 const activeOptions = [['1', 'نشط'], ['0', 'غير نشط']]
 const bookingStates = ['reserved', 'confirmed', 'awaiting_approval', 'completed', 'cancelled', 'disputed', 'no_show']
 const partyOptions = Object.entries(parties)
@@ -64,17 +65,6 @@ function bookingActions(row) {
 }
 
 export const resourcePages = {
-    'parent-verifications': {
-        title: 'اعتماد أولياء الأمور', icon: Users, description: 'مراجعة مستند الهوية وإقرار ولي الأمر.',
-        filters: [filter('verification_status', 'حالة الاعتماد', options(['not_submitted', 'pending', 'approved', 'rejected']))],
-        search: 'ابحث باسم ولي الأمر أو بريده',
-        columns: [['ولي الأمر', person], ['البريد الإلكتروني', 'email'], ['الحالة', (row) => status[row.verification_status]]],
-        details: [['تاريخ الإقرار', (row) => time(row.guardian_declared_at)], ['سبب الرفض', 'rejection_reason']],
-        actions: (row) => row.verification_status === 'pending' ? [
-            { label: 'اعتماد', endpoint: 'approve' },
-            { label: 'رفض', endpoint: 'reject', danger: true, fields: [reason('rejection_reason')] },
-        ] : [],
-    },
     topics: {
         title: 'مواضيع التجويد', icon: Library, description: 'إدارة المواضيع والمستويات المستخدمة في الدروس.',
         filters: [filter('level', 'المستوى', levels)], search: 'ابحث عن موضوع',
@@ -104,7 +94,7 @@ export const resourcePages = {
         actions: bookingActions,
     },
     reviews: {
-        title: 'التقييمات', icon: Star, description: 'مراجعة تقييمات الدروس وتعليقات الطلاب وأولياء الأمور.',
+        title: 'التقييمات', icon: Star, description: 'مراجعة تقييمات الدروس وتعليقات الطلاب.',
         filters: [filter('rating', 'عدد النجوم', [5, 4, 3, 2, 1].map((n) => [n, n + ' / 5']))],
         search: 'ابحث باسم المقيّم أو المعلّم أو بنص التعليق',
         columns: [['الدرس', (r) => r.booking?.lesson?.title], ['المقيّم', (r) => person(r.reviewer)],
@@ -132,10 +122,10 @@ export const resourcePages = {
         columns: [['الخطة', 'name'], ['السعر', (r) => amount(r.price_jod)], ['الأرصدة', 'credits'],
             ['المدة بالأشهر', 'duration_months'], ['الحالة', isActive], ['عدد الاشتراكات', 'subscriptions_count']],
         details: [['الوصف', 'description'], ['عدد الدفعات', 'payments_count']],
-        editor: { item: 'خطة اشتراك', fields: [...textFields,
+        editor: { item: 'خطة اشتراك', fields: [field('description', 'الوصف', { type: 'textarea' }),
             field('price_jod', 'السعر بالدينار', { type: 'number', required: true, step: '0.001', min: '0.001', createMin: 1, createMax: 1000, max: '9999999.999' }),
             field('credits', 'الأرصدة', { type: 'number', required: true, step: '0.01', min: '0.01', createMin: 1, createMax: 10000, max: '99999999.99' }),
-            select('duration_months', 'المدة', durations), activeField] },
+            select('duration_months', 'المدة', planDurations), activeField] },
     },
     payments: {
         title: 'المدفوعات', icon: CreditCard, description: 'متابعة عمليات الدفع وفحص أهلية استرداد الدفعات.',
@@ -168,6 +158,18 @@ export const resourcePages = {
                 teacher_earnings: earnings.total_teacher_earnings, platform_earnings: earnings.total_platform_earnings,
                 warning: earnings.is_complete === false ? 'تعذّر تسعير بعض الحجوزات لهذا المعلّم.' : '' }
         },
+    },
+    payouts: {
+        title: 'سجلات الصرف', icon: Coins, description: 'إدارة صرف مستحقات المعلّمين داخليًا.',
+        filters: [state('pending', 'approved', 'paid', 'rejected')],
+        columns: [['المعلّم', 'teacher_id'], ['المبلغ', (r) => amount(r.amount, r.currency)], ['الحالة', label], ['المرجع', 'reference']],
+        actions: (row) => row.status === 'pending' ? [{ label: 'اعتماد الصرف', endpoint: '', fields: [{ name: 'status', label: 'الحالة', type: 'hidden', defaultValue: 'approved' }] }] : [],
+    },
+    'refund-requests': {
+        title: 'طلبات الاسترداد', icon: CreditCard, description: 'مراجعة طلبات استرداد الاشتراكات.',
+        filters: [state('pending', 'approved', 'rejected', 'completed')],
+        columns: [['الدفعة', 'payment_id'], ['الطالب', 'student_id'], ['الحالة', label], ['المرجع', 'reference']],
+        actions: (row) => row.status === 'pending' ? [{ label: 'اعتماد الطلب', endpoint: '', fields: [{ name: 'status', label: 'الحالة', type: 'hidden', defaultValue: 'approved' }] }] : [],
     },
 }
 
