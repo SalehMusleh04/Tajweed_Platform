@@ -96,7 +96,7 @@ export default function TeacherBookingDialog({ id, onClose, onChanged }) {
                 </bdi></dd></div>
                 {booking.no_show_party && <div><dt>{t('الطرف الغائب')}</dt><dd>{booking.no_show_party === 'student' ? 'الطالب' : 'المعلّم'}</dd></div>}
                 {meeting && <div><dt>{t('الاجتماع')}</dt><dd>
-                    <a className="font-bold text-forest underline" href={meeting} target="_blank" rel="noopener noreferrer">{t('فتح رابط الاجتماع')}</a>
+                    <a className="font-bold text-forest animated-underline" href={meeting} target="_blank" rel="noopener noreferrer">{t('فتح رابط الاجتماع')}</a>
                 </dd></div>}
             </dl>
             {booking.cancellation_reason && <section className={styles.detailsText}>

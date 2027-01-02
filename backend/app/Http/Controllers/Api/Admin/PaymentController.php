@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Admin\Payment\IndexPaymentRequest;
 use App\Models\Payment;
 use App\Services\PaymentService;
+use App\Models\RefundRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
 
 
 class PaymentController extends Controller
@@ -116,6 +119,32 @@ class PaymentController extends Controller
         return response()->json([
             'data' => $result,
         ], 200);
+    }
+
+    public function refundRequests()
+    {
+        return response()->json(['data' => RefundRequest::query()->latest('id')->get()]);
+    }
+
+    public function showRefundRequest(RefundRequest $refundRequest)
+    {
+        return response()->json(['data' => $refundRequest]);
+    }
+
+    public function updateRefundRequest(Request $request, RefundRequest $refundRequest)
+    {
+        $data = $request->validate(['status' => 'required|in:approved,rejected', 'decision_reason' => 'nullable|string|max:2000']);
+        return response()->json(['data' => DB::transaction(function () use ($request, $refundRequest, $data) {
+            $record = RefundRequest::query()->lockForUpdate()->findOrFail($refundRequest->id);
+            abort_unless($record->status === 'pending', 409);
+            $record->status = $data['status'];
+            $record->processed_by = $request->user()->id;
+            if (array_key_exists('decision_reason', $data)) {
+                $record->decision_reason = $data['decision_reason'];
+            }
+            $record->save();
+            return $record;
+        })]);
     }
 
 

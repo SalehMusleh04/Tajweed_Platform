@@ -12,11 +12,12 @@ import PasswordInput from '../components/PasswordInput'
 import { bookingReview, readBookingVerification } from '../../booking/bookingDraft'
 
 const button = 'primary-action'
-const link = 'inline-flex min-h-11 items-center font-bold underline underline-offset-4'
+const link = 'inline-flex min-h-11 items-center font-bold animated-underline '
 const requestError = error => ({
     401: 'انتهت الجلسة. سجّل الدخول من جديد.',
     419: 'انتهت صلاحية الطلب. حاول مرة أخرى.',
     429: 'محاولات كثيرة. حاول مجددًا بعد دقيقة.',
+    503: 'تعذّر إرسال رسالة التحقق. إعدادات البريد غير مكتملة على الخادم.',
 }[error.response?.status] ?? 'تعذّر إكمال الطلب. حاول مرة أخرى.')
 
 function Submit({ busy, children }) {
@@ -128,6 +129,9 @@ export function VerifyEmailPage({ account, loading }) {
 
     return <AuthLayout publicPage title="تحقّق من بريدك الإلكتروني" description="افتح رابط التحقق المرسل إلى بريد حسابك.">
         {invalid && <p role="alert" className="rounded-control bg-soft-surface p-3">{t('رابط التحقق غير صالح أو انتهت صلاحيته.')}</p>}
+        {state?.verificationSent === false && <p role="alert" className="rounded-control border border-danger/30 bg-danger/5 p-3 text-danger">
+            {t('تعذّر إرسال رسالة التحقق. إعدادات البريد غير مكتملة على الخادم.')}
+        </p>}
         {account?.email_verified && supported && <p role="status" className="rounded-control bg-soft-surface p-3">{t('بريدك الإلكتروني مؤكّد.')}</p>}
         {supported && !account.email_verified && <div className="grid gap-3">
             <p className="text-sm text-muted"><bdi>{account.email}</bdi></p>

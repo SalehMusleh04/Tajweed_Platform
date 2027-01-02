@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import useRequest from '../../shared/api/useRequest'
 import { useLocale } from '../../shared/i18n/locale'
 import { TeacherAvatar } from './TeacherCard'
+import ContactTeacher from '../messaging/ContactTeacher'
 import { About, Availability, Lessons, RequestState, Reviews, Section, SectionNavigation } from './TeacherProfileSections'
 import { addDays, button, loadProfileData, panel, primary } from './teacherProfile'
 
@@ -60,9 +61,11 @@ function ProfileContent({ profile, resume, from, curriculum, edit, t, locale }) 
     const trialStatus = useRequest(loadProfileData, profile.trial_offer ? base + profile.trial_offer.id + '/eligibility?trial=1' : null)
     const slots = useRequest(loadProfileData, selection ? base + selection.offer.id + '/slots?' +
         new URLSearchParams({ week, trial: Number(selection.trial) }) : null,
-    { refreshInterval: selection ? 15000 : 0 })
-    const slotIsListed = !['guardian', 'restricted', 'trial_unavailable'].includes(slots.data?.viewer)
+    { refreshInterval: selection ? 3000 : 0 })
+    const slotIsListed = !['restricted', 'trial_unavailable'].includes(slots.data?.viewer)
         && slots.data?.data.some(slot => slot.starts_at === selection?.time && dayOf(slot.starts_at) === day)
+    const slotSnapshotReady = slots.data && !['restricted', 'trial_unavailable'].includes(slots.data.viewer)
+    const selectedSlotUnavailable = Boolean(selection?.time && slotSnapshotReady && !slotIsListed)
     const expired = choice === undefined && hasResume && (!validDay || resumed.error)
     const trialAllowed = ['guest', 'student'].includes(trialStatus.data?.data.status)
     const trialNotice = {
@@ -103,6 +106,7 @@ function ProfileContent({ profile, resume, from, curriculum, edit, t, locale }) 
     }
     return <>
         <Overview {...{ profile, t }} />
+        <div className="flex justify-start"><ContactTeacher teacher={profile} canMessage={slots.data?.viewer === 'student'} /></div>
         <SectionNavigation {...{ sections, t }} />
         {hasResume && validDay && resumed.loading && <p role="status">{t('جارٍ التحقق من اختيارك…')}</p>}
         {expired && <p role="status" className="rounded-control bg-soft-surface p-3">{t('لم يعد اختيارك السابق صالحًا.')}</p>}
@@ -125,12 +129,16 @@ function ProfileContent({ profile, resume, from, curriculum, edit, t, locale }) 
                     setWeek={value => { setRange({ week: value, day: value }); setChoice({ ...selection, time: null }) }}
                     setDay={value => { setRange({ week, day: value }); setChoice({ ...selection, time: null }) }}
                     onTime={time => { setRange({ week, day: dayOf(time) }); setChoice({ ...selection, time }) }} />
+                {selectedSlotUnavailable && <p role="status" className="rounded-control bg-soft-surface p-3 text-sm">
+                    {t('لم يعد الموعد المختار متاحًا. اختر موعدًا آخر.')}
+                </p>}
                 <Reviews {...{ profile, t, locale }} />
             </div>
             <aside aria-label={t('اختيار الدرس والموعد')} className={panel + ' hidden max-h-[calc(100dvh-7rem)] overflow-auto lg:sticky lg:top-24 lg:grid lg:gap-3'}>
                 <h2 className="text-lg font-extrabold">{t(selection?.trial ? 'حصة تجريبية مجانية' : selection ? selection.offer.title : 'اختيار الدرس والموعد')}</h2>
                 {!selection && <p className="text-sm text-muted">{t('يبدأ من')}</p>}
                 {selection && <p className="text-sm text-muted">{t(selection.offer.level)}</p>}
+                {selection && <ContactTeacher teacher={profile} canMessage={slots.data?.viewer === 'student'} />}
                 <p><bdi className="text-xl font-extrabold">{format(cost)}</bdi> {t('رصيد تعلّم')} · <bdi>{offer.duration}</bdi> {t('دقيقة')}</p>
                 {selectedTime && <p className="text-sm text-heading"><bdi>{appointment(selectedTime, offer.duration)}</bdi></p>}
                 <button type="button" className={primary} onClick={nextAction}>{t(next)}</button>
@@ -162,7 +170,7 @@ export default function TeacherProfileEntry() {
         ? state.from : '/find-teachers'
 
     return <main className="mx-auto grid max-w-7xl gap-4 px-3 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-8">
-        <Link to={from} className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-control font-bold underline-offset-4 hover:underline">
+        <Link to={from} className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-control font-bold  animated-underline">
             {t('العودة إلى نتائج البحث')}
         </Link>
         {!validId || teacher.error?.response?.status === 404

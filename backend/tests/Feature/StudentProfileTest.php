@@ -15,7 +15,7 @@ class StudentProfileTest extends TestCase
 
     private const ORIGIN = ['Origin' => 'http://localhost:5173'];
 
-    public function test_profile_updates_only_permitted_fields_and_keeps_age_restrictions(): void
+    public function test_independent_students_from_age_twelve_can_book_and_view_finances(): void
     {
         $this->getJson('/api/account/profile')->assertUnauthorized();
         $this->actingAs(User::factory()->create(['role' => 'parent', 'status' => 'active']), 'web')
@@ -30,8 +30,8 @@ class StudentProfileTest extends TestCase
         $this->patchJson('/api/account/profile', ['role' => 'admin', 'status' => 'active', 'parent_id' => null,
             'date_of_birth' => '1990-01-01', 'email' => 'another@example.test'])
             ->assertUnprocessable()->assertJsonValidationErrors(['role', 'status', 'parent_id', 'date_of_birth', 'email']);
-        $this->getJson('/api/account/me')->assertOk()->assertJsonPath('data.first_name', 'نور')->assertJsonPath('data.can_book', false);
-        $this->getJson('/api/student/subscriptions')->assertForbidden();
+        $this->getJson('/api/account/me')->assertOk()->assertJsonPath('data.first_name', 'نور')->assertJsonPath('data.can_book', true);
+        $this->getJson('/api/student/subscriptions')->assertOk();
     }
 
     public function test_avatar_validation_private_delivery_replacement_and_removal(): void

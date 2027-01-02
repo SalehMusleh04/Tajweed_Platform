@@ -105,7 +105,7 @@ class BookingConcurrencyTest extends TestCase
             $app = require 'bootstrap/app.php';
             $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
             $app['auth']->guard('web')->setUser(App\Models\User::findOrFail((int) $argv[1]));
-            $request = Illuminate\Http\Request::create('/api/account/students/'.$argv[1].'/bookings/'.$argv[2].'/review',
+            $request = Illuminate\Http\Request::create('/api/student/bookings/'.$argv[2].'/review',
                 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], '{"rating":5}');
             fwrite(STDOUT, "ready\n");
             fflush(STDOUT);

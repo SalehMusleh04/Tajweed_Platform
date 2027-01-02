@@ -8,9 +8,29 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SubscriptionPlan extends Model
 {
+    /**
+     * Keep the public plan label tied to its duration so every screen and
+     * historical subscription uses the same name.
+     */
+    public function getNameAttribute($value): string
+    {
+        return self::canonicalNameForDuration((int) ($this->attributes['duration_months'] ?? 0))
+            ?? (string) $value;
+    }
+
+    public static function canonicalNameForDuration(int $duration): ?string
+    {
+        return match ($duration) {
+            1 => 'باقة البداية',
+            3 => 'باقة التدرّج',
+            6 => 'باقة الإتقان',
+            default => null,
+        };
+    }
+
     public function scopeAvailableForCheckout(Builder $query): Builder
     {
-        return $query->where('is_active', true)->whereIn('duration_months', [1, 3, 6, 12])
+        return $query->where('is_active', true)->whereIn('duration_months', [1, 3, 6])
             ->where('price_jod', '>', 0)->where('credits', '>', 0);
     }
 

@@ -407,27 +407,6 @@
     from { transform: translateY(10px); opacity: 0; }
 }
 
-.motion {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 44px;
-    height: 44px;
-    color: var(--color-forest);
-    background: var(--color-surface);
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-control);
-}
-
-.motion:hover { background: var(--color-soft-surface); }
-
-.ambient[data-paused="true"]::before,
-.ambient[data-paused="true"]::after { animation-play-state: paused; }
-
-@media (prefers-reduced-motion: reduce) {
-    .motion { display: none; }
-}
-
 @media (max-width: 379px) {
     .home svg { display: none; }
     .toolbar { gap: .25rem; padding-inline: .5rem; }

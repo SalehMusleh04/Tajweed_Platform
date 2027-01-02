@@ -8,14 +8,7 @@ class BookingAccess
 {
     public function student(User $actor, int $id): User
     {
-        if ($actor->role === 'parent') {
-            abort_unless($actor->canManageChildren(), 403);
-            $student = $actor->children()->findOrFail($id);
-            abort_unless($student->isManagedChild() && $student->status === 'active', 404);
-            return $student;
-        }
-        abort_unless($actor->role === 'student' && $actor->id === $id && $actor->status === 'active'
-            && $actor->hasIndependentCredentials() && !$actor->isMinorStudent(), 403);
+        abort_unless($actor->id === $id && $actor->status === 'active' && $actor->isIndependentStudent(), 403);
         return $actor;
     }
 

@@ -32,6 +32,8 @@ class AdminSeeder extends Seeder
                 );
             }
 
+            $existingUser->password = Hash::make($password);
+            $existingUser->save();
             return;
         }
 

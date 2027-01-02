@@ -14,30 +14,16 @@ class StudentController extends Controller
     {
         $filters = $request->validate([
             'status' => 'sometimes|required|in:active,suspended,inactive',
-            'parent_id' => 'sometimes|required|integer|exists:users,id',
-            'has_parent' => 'sometimes|required|boolean',
             'search' => 'sometimes|required|string|max:255',
             'per_page' => 'sometimes|required|integer|min:1|max:100',
             'page' => 'sometimes|required|integer|min:1',
         ]);
 
-        $students = User::where('role', 'student');
-        $query = (clone $students)->with('parent:id,first_name,last_name,email,status');
+        $students = User::activeRoles()->where('role', 'student');
+        $query = (clone $students);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
-        }
-
-        if ($request->filled('parent_id')) {
-            $query->where('parent_id', $request->parent_id);
-        }
-
-        if ($request->filled('has_parent')) {
-            if ($request->boolean('has_parent')) {
-                $query->whereNotNull('parent_id');
-            } else {
-                $query->whereNull('parent_id');
-            }
         }
 
         if ($request->filled('search')) {
@@ -54,7 +40,7 @@ class StudentController extends Controller
             };
 
             $query->where(function (Builder $group) use ($matchPerson) {
-                $group->where($matchPerson)->orWhereHas('parent', $matchPerson);
+                $group->where($matchPerson);
             });
         }
 
@@ -64,7 +50,6 @@ class StudentController extends Controller
             'last_name',
             'email',
             'status',
-            'parent_id',
             'created_at',
         ];
 
@@ -72,7 +57,7 @@ class StudentController extends Controller
             return response()->json(['data' => $query->orderByDesc('id')->get($columns)]);
         }
 
-        $counts = $students->selectRaw('status, COUNT(*) AS total, COUNT(parent_id) AS linked')
+        $counts = $students->selectRaw('status, COUNT(*) AS total')
             ->groupBy('status')->get();
         $statuses = $counts->pluck('total', 'status');
         $results = $query->orderByDesc('id')->paginate($filters['per_page'] ?? 10, $columns);
@@ -83,7 +68,6 @@ class StudentController extends Controller
                 'total' => (int) $counts->sum('total'),
                 'active' => (int) ($statuses['active'] ?? 0),
                 'suspended' => (int) ($statuses['suspended'] ?? 0),
-                'linked' => (int) $counts->sum('linked'),
             ],
             'pagination' => [
                 'current_page' => $results->currentPage(),
@@ -96,11 +80,7 @@ class StudentController extends Controller
 
     public function show(User $student)
     {
-        abort_if($student->role !== 'student', 404);
-
-        $student->load([
-            'parent:id,first_name,last_name,email,status',
-        ]);
+        abort_if($student->role !== 'student' || !$student->hasIndependentCredentials(), 404);
 
         $student->loadCount([
             'studentBookings',
@@ -114,7 +94,7 @@ class StudentController extends Controller
 
     public function suspend(User $student)
     {
-        abort_if($student->role !== 'student', 404);
+        abort_if($student->role !== 'student' || !$student->hasIndependentCredentials(), 404);
 
         if ($student->status !== 'active') {
             return response()->json([
@@ -141,7 +121,7 @@ class StudentController extends Controller
 
     public function activate(User $student)
     {
-        abort_if($student->role !== 'student', 404);
+        abort_if($student->role !== 'student' || !$student->hasIndependentCredentials(), 404);
 
         if ($student->status === 'active') {
             return response()->json([

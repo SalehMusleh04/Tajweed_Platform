@@ -86,6 +86,18 @@ class TeacherProfileTest extends TestCase
             ->assertJsonPath('data.documents.0.kind', 'identity')->assertDontSee($storedPath);
     }
 
+    public function test_teacher_login_binds_session_to_password_before_private_document_access(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher', 'status' => 'active']);
+        config(['sanctum.stateful' => ['localhost:5173']]);
+        $headers = ['Origin' => 'http://localhost:5173'];
+        $this->postJson('/api/account/login', ['email' => $teacher->email, 'password' => 'password'], $headers)
+            ->assertOk()->assertSessionHas('password_hash_web');
+        $teacher->forceFill(['password' => 'Updated password 123'])->save();
+        $this->actingAs($teacher->fresh(), 'web')
+            ->getJson(self::PATH.'/documents/identity/0', $headers)->assertUnauthorized();
+    }
+
     public function test_password_change_checks_current_password_and_preserves_the_current_session(): void
     {
         $teacher = User::factory()->create(['role' => 'teacher', 'status' => 'active']);
@@ -93,6 +105,10 @@ class TeacherProfileTest extends TestCase
         $headers = ['Origin' => 'http://localhost:5173'];
         $this->actingAs($teacher, 'web');
         $fields = ['password' => ' New password 123 ', 'password_confirmation' => ' New password 123 '];
+        foreach (["password\0extra", str_repeat('ع', 37)] as $invalid) {
+            $this->patchJson(self::PATH.'/password', [...$fields, 'current_password' => $invalid], $headers)
+                ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        }
         $this->patchJson(self::PATH.'/password', [...$fields, 'current_password' => 'wrong'], $headers)
             ->assertUnprocessable()->assertJsonValidationErrors('current_password');
         $this->patchJson(self::PATH.'/password', [...$fields, 'current_password' => 'password'], $headers)->assertNoContent();

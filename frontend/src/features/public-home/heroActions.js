@@ -1,5 +1,5 @@
 const discover = ['ابحث عن معلم', '/student/discover']
-const curriculum = ['استكشف المنهج التعليمي', '/student/curriculum']
+const curriculum = ['استكشف المنهج التعليمي', '/curriculum']
 const learning = ['رحلتي التعليمية', '/student']
 
 export function heroActions(state) {
@@ -21,25 +21,23 @@ export async function resolveStudentHero(load, id, canBook, now = Date.now()) {
     if (student.upcoming.some((lesson) => lesson.status === 'confirmed' && Date.parse(lesson.starts_at) > now)) return 'upcoming'
     if (!canBook) return 'educational'
 
-    const base = '/api/account/students/' + id
+    const finance = '/api/student/subscriptions'
     if (Number.isInteger(student.active_subscriptions) && student.active_subscriptions > 0) {
-        const subscriptions = await load(base + '/subscriptions')
-        const credits = Math.max(0, ...(subscriptions?.data?.subscriptions?.data ?? [])
-            .filter((sub) => sub.status === 'active' && Date.parse(sub.starts_at) <= now && Date.parse(sub.expires_at) > now)
+        const { data } = await load(finance)
+        const credits = Math.max(0, ...[data?.current, ...(data?.history?.data ?? [])]
+            .filter((sub) => sub?.is_active)
             .map((sub) => Number(sub.credits_available))
             .filter(Number.isFinite))
         if (credits <= 0) return 'fallback'
-        const offerings = await load(base + '/offerings')
-        return Array.isArray(offerings?.data) && offerings.data.some((offering) =>
-            offering.price_credits != null && Number(offering.price_credits) > 0 && Number(offering.price_credits) <= credits)
-            ? 'bookable' : 'fallback'
+        const teachers = await load('/api/teacher-discovery?min_price=0.01&max_price=' + credits)
+        return teachers?.data?.length > 0 ? 'bookable' : 'fallback'
     }
 
     if (student.active_subscriptions !== 0) return 'fallback'
     if (student.completed === 0) {
-        const [bookings, plans] = await Promise.all([load(base + '/bookings'), load(base + '/subscriptions')])
-        if (!Number.isInteger(bookings?.total) || !Number.isInteger(plans?.data?.subscriptions?.total)) return 'fallback'
-        if (bookings.total === 0 && plans.data.subscriptions.total === 0) return 'new'
+        const [bookings, plans] = await Promise.all([load('/api/student/bookings?category=all'), load(finance)])
+        if (!Array.isArray(bookings?.data) || !Number.isInteger(plans?.data?.history?.total)) return 'fallback'
+        if (!bookings.data.length && !plans.data.current && plans.data.history.total === 0) return 'new'
     }
     return 'no-subscription'
 }

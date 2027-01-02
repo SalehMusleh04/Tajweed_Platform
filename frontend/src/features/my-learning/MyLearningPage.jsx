@@ -8,10 +8,9 @@ import useRequest from '../../shared/api/useRequest'
 import { useLocale } from '../../shared/i18n/locale'
 import { TeacherAvatar } from '../teacher-discovery/TeacherCard'
 import { button, panel, primary } from '../teacher-discovery/teacherProfile'
-import { FEATURES } from '../../config/features'
 
 const route = '/student/my-learning'
-const restrictedBooking = FEATURES.parentExperience ? 'اطلب مساعدة ولي أمرك لمتابعة الحجز.' : 'الحجز غير متاح لهذا الحساب.'
+const restrictedBooking = 'الحجز غير متاح لهذا الحساب.'
 const load = async (signal, path) => path === null ? null
     : (await api.get('/api' + route + (path ?? ''), { signal, skipSessionCheck: true })).data.data
 const levels = { تأسيسي: 'foundation', تكميلي: 'intermediate', متقدم: 'advanced' }

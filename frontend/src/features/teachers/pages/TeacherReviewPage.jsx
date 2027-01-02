@@ -167,7 +167,7 @@ export default function TeacherReviewPage() {
                 {notice && <p role="status" className={styles.notice}><CircleCheck size={18} aria-hidden="true" />{notice}</p>}
                 {request.loading && <p role="status" className={styles.empty}>{t('جارٍ تحميل قائمة المعلّمين…')}</p>}
                 {request.error && <p role="alert" className={styles.empty}>
-                    تعذّر تحميل القائمة. <button type="button" className="font-bold underline" onClick={request.refetch}>{t('إعادة المحاولة')}</button>
+                    تعذّر تحميل القائمة. <button type="button" className="font-bold animated-underline" onClick={request.refetch}>{t('إعادة المحاولة')}</button>
                 </p>}
                 {list?.data.length === 0 && <div className={styles.empty}>
                     <GraduationCap size={28} className="mx-auto mb-3 text-soft-green" aria-hidden="true" />

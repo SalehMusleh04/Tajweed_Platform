@@ -47,7 +47,7 @@ class StudentBookingTest extends TestCase
         $minor = $this->student(['date_of_birth' => '2012-01-01']);
         $minorBooking = $this->booking($minor, $offer, 1, 'reserved', null);
         $this->actingAs($minor, 'web')->getJson(self::API.'/'.$minorBooking)->assertOk()
-            ->assertJsonMissingPath('data.credits')->assertJsonPath('data.actions.cancel', false);
+            ->assertJsonMissingPath('data.credits')->assertJsonPath('data.actions.cancel', true);
         $this->patchJson(self::API.'/'.$minorBooking.'/dispute')->assertForbidden();
     }
 
@@ -125,8 +125,8 @@ class StudentBookingTest extends TestCase
         $unresolved = $this->booking($student, $offer, -2, 'awaiting_approval', null);
         $foreign = $this->booking($other, $offer, -3, 'completed', null);
         $minorBooking = $this->booking($minor, $offer, -4, 'completed', null);
-        $submit = fn (User $actor, int $id, array $data = ['rating' => 5]) =>
-            $this->postJson("/api/account/students/{$actor->id}/bookings/{$id}/review", $data);
+        $submit = fn (int $id, array $data = ['rating' => 5]) =>
+            $this->postJson("/api/student/bookings/{$id}/review", $data);
 
         $this->getJson('/api/student/reviews')->assertUnauthorized();
         $this->actingAs($student, 'web');
@@ -145,15 +145,15 @@ class StudentBookingTest extends TestCase
         $this->assertArrayNotHasKey('url', $notices[$booking]);
         $this->getJson('/api/student/bookings/'.$foreign)->assertNotFound();
         $this->getJson('/api/student/bookings/999999')->assertNotFound();
-        $submit($student, $foreign)->assertNotFound();
-        $submit($student, $unresolved)->assertConflict();
-        $submit($student, $booking, ['rating' => 6])->assertUnprocessable()->assertJsonValidationErrors('rating');
-        $submit($student, $booking, ['rating' => 5, 'comment' => str_repeat('x', 3001)])
+        $submit($foreign)->assertNotFound();
+        $submit($unresolved)->assertConflict();
+        $submit($booking, ['rating' => 6])->assertUnprocessable()->assertJsonValidationErrors('rating');
+        $submit($booking, ['rating' => 5, 'comment' => str_repeat('x', 3001)])
             ->assertUnprocessable()->assertJsonValidationErrors('comment');
         $teacher = (int) DB::table('lessons')->where('id', $offer)->value('teacher_id');
-        $submit($student, $booking, ['rating' => 5, 'comment' => '  Helpful lesson  ', 'teacher_id' => $other->id])
+        $submit($booking, ['rating' => 5, 'comment' => '  Helpful lesson  ', 'teacher_id' => $other->id])
             ->assertCreated()->assertJsonPath('data.teacher_id', $teacher);
-        $submit($student, $booking)->assertConflict();
+        $submit($booking)->assertConflict();
         $this->getJson('/api/student/bookings/'.$booking)->assertOk()->assertJsonPath('data.actions.review', false)
             ->assertJsonPath('data.review_submitted', true);
         $this->getJson('/api/student/reviews')->assertOk()->assertJsonCount(1, 'data')
@@ -163,8 +163,8 @@ class StudentBookingTest extends TestCase
         $this->getJson('/api/teacher-discovery/'.$teacher.'/reviews')->assertOk()->assertJsonPath('total', 1);
         $this->actingAs($other, 'web')->getJson('/api/student/reviews')->assertOk()->assertJsonCount(0, 'data');
         $this->actingAs($minor, 'web');
-        $submit($minor, $minorBooking)->assertForbidden();
-        $this->getJson('/api/student/reviews')->assertForbidden();
+        $submit($minorBooking)->assertCreated();
+        $this->getJson('/api/student/reviews')->assertOk()->assertJsonCount(1, 'data');
     }
 
     private function fixture(): array

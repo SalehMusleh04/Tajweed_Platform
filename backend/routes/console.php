@@ -18,3 +18,5 @@ Schedule::command('bookings:auto-complete')
     ->withoutOverlapping();
 
 Schedule::command('notifications:remind')->everyMinute()->withoutOverlapping();
+
+Schedule::command('ai:reservations:recover')->everyMinute()->withoutOverlapping();

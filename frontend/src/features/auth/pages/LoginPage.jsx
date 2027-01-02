@@ -3,7 +3,7 @@ import { LoaderCircle, Mail } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import useRequest from '../../../shared/api/useRequest'
-import { announceAccountSessionChange, getWebsiteAccount, login } from '../api/authApi'
+import { announceAccountSessionChange, getAdmin, getWebsiteAccount, login, loginAdmin } from '../api/authApi'
 import { accountDestination, authReturnState } from '../api/authNavigation'
 import { useLocale } from '../../../shared/i18n/locale'
 import AuthInput from '../components/AuthInput'
@@ -23,7 +23,8 @@ const messages = {
 export default function LoginPage() {
     const location = useLocation()
     const navigate = useNavigate()
-    const session = useRequest(getWebsiteAccount)
+    const adminLogin = location.pathname === '/admin/login'
+    const session = useRequest(adminLogin ? getAdmin : getWebsiteAccount)
     const submitting = useRef(false)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
@@ -31,8 +32,8 @@ export default function LoginPage() {
     const [showRedirectMessage, setShowRedirectMessage] = useState(true)
     const { t } = useLocale()
 
-    if (session.data?.id) {
-        const destination = accountDestination(session.data, location.state)
+    if (session.data?.id && !adminLogin) {
+        const destination = session.data.role === 'admin' ? '/' : accountDestination(session.data, location.state)
         return <Navigate to={destination} state={authReturnState(destination, location.state)} replace />
     }
 
@@ -62,9 +63,9 @@ export default function LoginPage() {
         submitting.current = true
         setBusy(true)
         try {
-            const account = await login(credentials)
+            const account = adminLogin ? await loginAdmin(credentials) : await login(credentials)
             announceAccountSessionChange()
-            const destination = accountDestination(account, location.state)
+            const destination = adminLogin ? '/admin' : accountDestination(account, location.state)
             navigate(destination, { state: authReturnState(destination, location.state), replace: true })
         } catch (requestError) {
             const status = requestError.response?.status
@@ -89,7 +90,7 @@ export default function LoginPage() {
 
     return (
         <AuthLayout
-            publicPage={location.pathname === '/login'}
+            publicPage
             title="أهلًا بعودتك"
             description="سجّل الدخول إلى حسابك في منصة تجويد."
         >
@@ -100,8 +101,8 @@ export default function LoginPage() {
                 <PasswordInput label={t('كلمة المرور')} name='password'
                     placeholder={t('أدخل كلمة المرور.')} required disabled={busy}
                     error={t(fieldErrors.password)} onChange={clearFieldError} />
-                {location.pathname === '/login' && <Link className="-my-2 inline-flex min-h-11 w-fit justify-self-end items-center text-sm font-bold text-forest"
-                    to="/forgot-password" state={location.state}>{t('نسيت كلمة المرور؟')}</Link>}
+                <Link className="-my-2 inline-flex min-h-11 w-fit justify-self-end items-center text-sm font-bold text-forest"
+                    to="/forgot-password" state={location.state}>{t('نسيت كلمة المرور؟')}</Link>
 
                 <FormFeedback message={t(error || redirectMessage)} details={Object.values(fieldErrors).map(t)} />
                 <button type="submit" disabled={pending}
@@ -116,7 +117,7 @@ export default function LoginPage() {
             {location.state?.passwordReset && <p role="status" className="mt-3 text-sm text-success">{t('تم تحديث كلمة المرور. سجّل الدخول.')}</p>}
             <p className="mt-5 border-t border-line pt-5 text-center text-sm text-muted">
                 {t('جديد في تجويد؟')}{' '}
-                <Link className="font-bold text-forest underline underline-offset-4" to="/register" state={location.state}>{t('أنشئ حسابًا')}</Link>
+                <Link className="font-bold text-forest animated-underline" to="/register" state={location.state}>{t('أنشئ حسابًا')}</Link>
             </p>
         </AuthLayout>
     )

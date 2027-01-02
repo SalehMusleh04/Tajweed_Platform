@@ -20,7 +20,7 @@ const groups = [
         ['سياسة الخصوصية', 'Privacy Policy', '/privacy'],
     ]],
 ]
-const link = 'inline-flex min-h-8 items-center rounded-sm text-sm text-ivory underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2'
+const link = 'inline-flex min-h-8 items-center rounded-sm text-sm text-ivory  animated-underline focus-visible:outline-2 focus-visible:outline-offset-2'
 
 export default function WebsiteFooter({ brand, language }) {
     const { locale } = useLocale()

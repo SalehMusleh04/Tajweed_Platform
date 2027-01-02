@@ -45,7 +45,7 @@ function ApprovalStatus({ approval }) {
             <strong>{t('سبب الرفض')}</strong> {approval.rejection_reason}
         </p>}
         {['draft', 'pending', 'rejected'].includes(approval.status) && (
-            <Link to="/teacher/profile#verification" className="justify-self-start text-sm font-bold text-forest underline underline-offset-4">
+            <Link to="/teacher/profile#verification" className="justify-self-start text-sm font-bold text-forest animated-underline ">
                 {t('متابعة طلب الاعتماد')}
             </Link>
         )}

@@ -16,8 +16,8 @@ class AccountPasswordController extends Controller
     {
         $actor = $request->user();
         abort_unless($request->hasSession(), 419);
-        abort_unless(in_array($actor->role, ['student', 'parent'], true)
-            && $actor->hasIndependentCredentials() && !$actor->isManagedChild(), 403);
+        abort_unless($actor->role === 'student'
+            && $actor->hasIndependentCredentials(), 403);
         abort_unless(config('session.driver') === 'database', 503);
         $fields = $request->validate([
             'current_password' => 'required|string|max:72',

@@ -7,7 +7,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AccountPasswordTest extends TestCase
@@ -16,16 +15,10 @@ class AccountPasswordTest extends TestCase
 
     private const ORIGIN = ['Origin' => 'http://localhost:5173'];
 
-    public static function roles(): array
-    {
-        return [['parent'], ['student']];
-    }
-
-    #[DataProvider('roles')]
-    public function test_parent_and_student_keep_current_cookie_and_revoke_other_sessions(string $role): void
+    public function test_student_keeps_current_cookie_and_revokes_other_sessions(): void
     {
         config(['sanctum.stateful' => ['localhost:5173'], 'session.driver' => 'database']);
-        $user = User::factory()->create(['role' => $role, 'status' => 'active', 'date_of_birth' => now()->subYears(30)]);
+        $user = User::factory()->create(['role' => 'student', 'status' => 'active', 'date_of_birth' => now()->subYears(30)]);
         $credentials = ['email' => $user->email, 'password' => 'password'];
         $cookieName = config('session.cookie');
         $this->withUnencryptedCookie($cookieName, '')->withCredentials();
@@ -56,14 +49,12 @@ class AccountPasswordTest extends TestCase
         $this->getJson('/api/account/me', self::ORIGIN)->assertOk()->assertJsonPath('data.id', $user->id);
     }
 
-    public function test_child_mode_cannot_change_the_parent_password(): void
+    public function test_retired_account_cannot_change_password_through_existing_session(): void
     {
-        config(['sanctum.stateful' => ['localhost:5173'], 'session.driver' => 'database']);
-        $parent = User::factory()->create(['role' => 'parent', 'status' => 'active', 'verification_status' => 'approved']);
-        $child = User::factory()->create(['role' => 'student', 'status' => 'active', 'parent_id' => $parent->id,
-            'email' => null, 'password' => null, 'date_of_birth' => now()->subYears(8), 'child_access_version' => (string) Str::uuid()]);
-        $this->actingAs($parent, 'web')->withSession(['managed_child' => ['id' => $child->id, 'version' => $child->child_access_version]]);
-        $this->patchJson('/api/account/password', [], self::ORIGIN)->assertForbidden();
-        $this->assertTrue(Hash::check('password', $parent->fresh()->password));
+        config(['sanctum.stateful' => ['localhost:5173']]);
+        $retired = User::factory()->create(['role' => 'parent', 'status' => 'active']);
+        $this->actingAs($retired, 'web')->patchJson('/api/account/password', [], self::ORIGIN)->assertForbidden();
+        $this->assertTrue(Hash::check('password', $retired->fresh()->password));
     }
+
 }

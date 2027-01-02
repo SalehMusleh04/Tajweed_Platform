@@ -45,7 +45,7 @@ class StudentBookingController extends Controller
         $student = $this->student($request);
         $record = $this->bookings($student)->with('subscription:id,owner_id,starts_at,expires_at,status,credits_reserved')
             ->withExists('review')->findOrFail($booking);
-        $canManage = !$student->isMinorStudent() && (int) $record->booked_by_id === $student->id;
+        $canManage = (int) $record->booked_by_id === $student->id;
         $ownsSubscription = (int) $record->subscription?->owner_id === $student->id;
         $canSettle = $record->is_trial ? bccomp($record->price_credits, '0', 2) === 0
             : $ownsSubscription && bccomp($record->subscription->credits_reserved, $record->price_credits, 2) >= 0;
@@ -72,7 +72,6 @@ class StudentBookingController extends Controller
     public function reviews(Request $request): JsonResponse
     {
         $student = $this->student($request);
-        abort_if($student->isMinorStudent(), 403);
         $request->validate(['page' => 'sometimes|integer|between:1,100000']);
         $page = Review::query()->where('reviewer_id', $student->id)
             ->whereHas('booking', fn ($query) => $query->where('student_id', $student->id)->where('booked_by_id', $student->id))
@@ -87,9 +86,28 @@ class StudentBookingController extends Controller
         ]), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'timezone' => $this->timezone($student)]);
     }
 
+    public function storeReview(Request $request, int $booking): JsonResponse
+    {
+        $student = $this->student($request);
+        $data = $request->validate(['rating' => 'required|integer|between:1,5', 'comment' => 'nullable|string|max:3000']);
+        $review = DB::transaction(function () use ($request, $booking, $student, $data) {
+            $this->access->lock($student, $student->id);
+            $record = $this->manageable($request, $booking, lock: true);
+            abort_unless($record->status === 'completed' && !$record->review()->exists(), 409);
+
+            $review = new Review($data);
+            $review->forceFill(['booking_id' => $record->id, 'teacher_id' => $record->lesson->teacher_id,
+                'reviewer_id' => $student->id])->save();
+
+            return $review;
+        }, 3);
+
+        return $this->respond(['data' => $review], 201);
+    }
+
     private function canReview(User $student, Booking $booking): bool
     {
-        return !$student->isMinorStudent() && (int) $booking->booked_by_id === $student->id
+        return (int) $booking->booked_by_id === $student->id
             && $booking->status === 'completed' && !$booking->review_exists;
     }
 
@@ -137,11 +155,11 @@ class StudentBookingController extends Controller
         return $this->respond(['data' => $updated->only(['id', 'status'])]);
     }
 
-    private function manageable(Request $request, int $booking): Booking
+    private function manageable(Request $request, int $booking, bool $lock = false): Booking
     {
         $student = $this->student($request);
         $this->access->student($student, $student->id);
-        return $student->studentBookings()->where('booked_by_id', $student->id)->findOrFail($booking);
+        return $student->studentBookings()->where('booked_by_id', $student->id)->when($lock, fn ($query) => $query->lockForUpdate())->findOrFail($booking);
     }
 
     private function student(Request $request): User
@@ -191,8 +209,8 @@ class StudentBookingController extends Controller
         return in_array($student->timezone, timezone_identifiers_list(), true) ? $student->timezone : Booking::REPORTING_TIMEZONE;
     }
 
-    private function respond(array $data): JsonResponse
+    private function respond(array $data, int $status = 200): JsonResponse
     {
-        return response()->json($data)->header('Cache-Control', 'private, no-store');
+        return response()->json($data, $status)->header('Cache-Control', 'private, no-store');
     }
 }

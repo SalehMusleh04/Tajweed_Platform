@@ -8,7 +8,6 @@ import styles from '../../shared/styles/AdminDirectory.module.css'
 import { readFormValues } from '../../shared/utils/formValues'
 import { getRefundEligibility, getResourceDetail, writeResource } from './resourceApi'
 import { readValue } from './resourcePages'
-import axiosClient from '../../shared/api/axiosClient'
 import CurriculumLessonSection from './CurriculumLessonSection'
 
 const refundReasons = {
@@ -139,7 +138,7 @@ function ResourceDialogContent({ resource, config, selection, onClose, onChanged
 
             {!creating && request.loading && <p role="status">{t('جارٍ تحميل التفاصيل…')}</p>}
             {!creating && request.error && <p role="alert" className="text-danger">
-                تعذّر تحميل التفاصيل. <button type="button" className="underline" onClick={request.refetch}>{t('إعادة المحاولة')}</button>
+                تعذّر تحميل التفاصيل. <button type="button" className="animated-underline" onClick={request.refetch}>{t('إعادة المحاولة')}</button>
             </p>}
             {record && !operation?.editor && (
                 <>
@@ -155,9 +154,6 @@ function ResourceDialogContent({ resource, config, selection, onClose, onChanged
                         )
                     })}
                     {record.warning && <p role="status" className="text-warning">{record.warning}</p>}
-                    {resource === 'parent-verifications' && record.has_document && <a className={styles.secondary}
-                        href={axiosClient.getUri({ url: `/api/admin/parent-verifications/${record.id}/document` })}
-                        target="_blank" rel="noopener">{t('تنزيل مستند الهوية')}</a>}
                 </>
             )}
 

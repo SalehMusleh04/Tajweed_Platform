@@ -17,12 +17,12 @@ class SubscriptionSeeder extends Seeder
         $plan = SubscriptionPlan::where('duration_months', 1)
             ->firstOrFail();
 
-        $parents = User::where('role', 'parent')->get();
+        $students = User::activeRoles()->adults()->where('role', 'student')->get();
 
-        foreach ($parents as $parent) {
+        foreach ($students as $student) {
             $startsAt = now()->subDays(20)->startOfDay();
 
-            $parent->subscriptions()->firstOrCreate(
+            $student->subscriptions()->firstOrCreate(
                 ['plan_id' => $plan->id],
                 [
                     'credits_total' => $plan->credits,

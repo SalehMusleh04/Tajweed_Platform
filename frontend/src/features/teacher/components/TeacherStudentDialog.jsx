@@ -71,7 +71,7 @@ export default function TeacherStudentDialog({ student, onClose }) {
                     aria-invalid={error ? true : undefined} onChange={() => setError('')}
                     defaultValue={selected.teacher_feedback ?? ''} />
             </label>
-            <p className="text-sm text-muted">{t('يمكن للطالب وولي أمره المرتبط قراءة هذه الملاحظة.')}</p>
+            <p className="text-sm text-muted">{t('يمكن للطالب قراءة هذه الملاحظة.')}</p>
             <div className="flex flex-wrap gap-2">
                 <button className={styles.primary} type="submit" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ الملاحظة'}</button>
                 <button className={styles.secondary} type="button" disabled={busy} onClick={() => {

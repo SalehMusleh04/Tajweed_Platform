@@ -15,9 +15,11 @@ class EnsureAccountIsActive
      */
     public function handle(Request $request, Closure $next): Response
     {
-         $user = $request->user();
+        $user = $request->user();
 
-        if ($user->trashed() || $user->status !== 'active') {
+        if ($user->trashed() || $user->status !== 'active'
+            || !in_array($user->role, ['admin', 'teacher', 'student'], true)
+            || !$user->hasIndependentCredentials() || $user->isBelowIndependentAge()) {
             return response()->json([
                 'message' => 'Your account is not active.'
             ], 403);

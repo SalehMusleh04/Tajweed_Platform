@@ -15,7 +15,7 @@ class MyLearningController extends Controller
     public function overview(Request $request, BookingSchedule $schedule): JsonResponse
     {
         $student = $this->student($request);
-        $canBook = !$student->isMinorStudent();
+        $canBook = $student->isIndependentStudent();
         $canPurchase = $canBook && $student->hasVerifiedEmail();
         $upcoming = $student->studentBookings()->whereIn('status', Booking::UPCOMING_STATUSES)
             ->where('starts_at', '>', now())->orderBy('starts_at')->orderBy('id')

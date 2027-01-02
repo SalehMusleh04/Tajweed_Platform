@@ -2,6 +2,7 @@ import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-r
 import api from '../../shared/api/axiosClient'
 import useRequest from '../../shared/api/useRequest'
 import { useLocale } from '../../shared/i18n/locale'
+import { subscriptionBalanceChannel } from './subscriptionUpdates'
 import { button, panel, primary } from '../teacher-discovery/teacherProfile'
 
 const paymentHistory = '/student/payment-history'
@@ -177,7 +178,7 @@ export default function StudentFinancePage({ account, session, subscription }) {
     const path = subscription ? 'subscriptions?page=' + page : paymentId ? 'payments/' + paymentId
         : 'payments?' + new URLSearchParams({ page, ...(filter !== 'all' ? { status: filter } : {}) })
     const permitted = account?.role === 'student' && account.can_book && account.email_verified
-    const request = useRequest(load, permitted ? path : null)
+    const request = useRequest(load, permitted ? path : null, { channel: subscriptionBalanceChannel })
     const title = subscription ? 'اشتراكي' : paymentId ? 'تفاصيل الدفع' : 'سجل المدفوعات'
     const setPage = value => setParams({ page: value, ...(filter !== 'all' ? { status: filter } : {}) })
     const filterTo = value => paymentHistory + (value === 'all' ? '' : '?status=' + value)

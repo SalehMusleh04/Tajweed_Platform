@@ -7,9 +7,9 @@ import SectionStatus from '../dashboard/components/SectionStatus'
 import ReportDetails from './ReportDetails'
 import { loadProgress } from './progressApi'
 
-export default function LearningOverview({ student, locale = 'ar', showHeading = true }) {
+export default function LearningOverview({ locale = 'ar', showHeading = true }) {
     const tr = (ar, english) => locale === 'en' ? english : ar
-    const base = student ? '/api/account/students/' + student + '/progress' : '/api/account/progress'
+    const base = '/api/account/progress'
     const request = useRequest(loadProgress, base)
     const [view, setView] = useState('')
     const [page, setPage] = useState(1)

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Admin\User\IndexUserRequest;
 use App\Http\Requests\Api\Admin\User\UpdateUserStatusRequest;
 use App\Models\User;
-use App\Services\ManagedChildren;
 use DB;
 use Illuminate\Http\Request;
 
@@ -16,7 +15,7 @@ class UserController extends Controller
     {
         $filters = $request->validated();
 
-        $query = User::query();
+        $query = User::query()->activeRoles();
 
         if (!empty($filters['role'])) {
             $query->where('role', $filters['role']);
@@ -62,6 +61,7 @@ class UserController extends Controller
 
     public function show(User $user)
     {
+        abort_unless(User::activeRoles()->whereKey($user->id)->exists(), 404);
         return response()->json([
             'data' => $user->only([
                 'id',
@@ -85,6 +85,7 @@ class UserController extends Controller
     {
         $filters = $request->validated();
 
+        abort_unless(User::activeRoles()->whereKey($user->id)->exists(), 404);
         if ($user->role === 'admin') {
             return response()->json([
                 "message" => "You can't change admin status",
@@ -94,9 +95,6 @@ class UserController extends Controller
         DB::transaction(function () use ($user, $filters): void {
             $user->status = $filters['status'];
             $user->save();
-            if ($user->status !== 'active' && ($user->role === 'parent' || $user->isManagedChild())) {
-                app(ManagedChildren::class)->revoke($user);
-            }
         });
 
         return response()->json([
@@ -113,12 +111,7 @@ class UserController extends Controller
     public function destroy(User $user)
     {
         return DB::transaction(function () use ($user) {
-            if ($user->isManagedChild()) {
-                User::query()->whereKey($user->parent_id)->lockForUpdate()->firstOrFail();
-                app(ManagedChildren::class)->delete(User::query()->lockForUpdate()->findOrFail($user->id));
-                return response()->json(['message' => 'User deleted successfully.']);
-            }
-            return $this->destroyUser(User::query()->lockForUpdate()->findOrFail($user->id));
+            return $this->destroyUser(User::query()->activeRoles()->lockForUpdate()->findOrFail($user->id));
         });
     }
 
@@ -167,12 +160,6 @@ class UserController extends Controller
         if ($user->payments()->where('status', 'pending')->exists()) {
             return response()->json([
                 'message' => 'User has pending payments.'
-            ], 409);
-        }
-
-        if ($user->children()->whereNull('child_independent_at')->exists()) {
-            return response()->json([
-                'message' => 'Parent has linked children.'
             ], 409);
         }
 

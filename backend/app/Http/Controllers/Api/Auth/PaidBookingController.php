@@ -124,7 +124,6 @@ class PaidBookingController extends Controller
     {
         $actor = $request->user();
         abort_unless($actor->role === 'student', 403);
-        abort_if($actor->isMinorStudent(), 403, 'guardian_required');
         return $this->access->student($actor, $actor->id);
     }
 

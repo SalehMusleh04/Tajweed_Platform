@@ -81,6 +81,7 @@ class TeacherController extends Controller
 
     public function approve(TeacherProfile $teacher): JsonResponse
     {
+        abort_unless($teacher->user()->adults()->exists(), 422, 'Teacher must be at least 18.');
         return $this->review($teacher, [
             'approval_status' => 'approved',
             'approved_at' => now(),

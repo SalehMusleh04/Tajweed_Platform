@@ -219,7 +219,7 @@ class EarningsService
         $payment = $payments->first();
 
         if (
-            $payment->currency !== 'JOD'
+            !in_array($payment->currency, ['JOD', 'USD'], true)
             || bccomp($payment->amount, '0', 3) <= 0
         ) {
             return null;
@@ -234,7 +234,7 @@ class EarningsService
         }
 
         $amount = bcmul(
-            $payment->amount,
+            $payment->amountInJod(),
             $credits,
             5
         );

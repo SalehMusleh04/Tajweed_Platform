@@ -7,8 +7,8 @@ import FormFeedback from '../../shared/components/FormFeedback'
 import { useLocale } from '../../shared/i18n/locale'
 import { TeacherAvatar } from '../teacher-discovery/TeacherCard'
 import { button, panel, primary } from '../teacher-discovery/teacherProfile'
-import { FEATURES } from '../../config/features'
 import { bookingReview, clearBookingVerification, rememberBookingVerification } from './bookingDraft'
+import { announceSubscriptionBalanceUpdate } from '../subscriptions/subscriptionUpdates'
 
 const base = '/api/booking'
 const options = { skipSessionCheck: true }
@@ -24,7 +24,6 @@ const messages = {
     request_mismatch: 'تعارض طلب التأكيد. أعد مراجعة الاختيار.',
     invalid_selection: 'اختيار الدرس أو الموعد غير صالح.',
     email_required: 'أكّد بريدك الإلكتروني لتتمكن من تأكيد الحجز.',
-    guardian_required: FEATURES.parentExperience ? 'اطلب مساعدة ولي أمرك لمتابعة الحجز.' : 'الحجز غير متاح لهذا الحساب.',
     trial_not_offered: 'المعلّم لا يقدّم تجربة مجانية حاليًا.',
     trial_active: 'لديك حجز تجربة مجانية قيد المتابعة.',
     trial_completed: 'سبق أن أكملت تجربتك المجانية.',
@@ -146,6 +145,7 @@ export function BookingReviewPage({ account, trial = false }) {
         writePending(requestKey, attempt)
         try {
             const response = await api.post(base + flow + '/confirm', payload, options)
+            if (!trial) announceSubscriptionBalanceUpdate()
             setPendingState(null)
             writePending(requestKey, null)
             clearBookingVerification(account.id, draft)

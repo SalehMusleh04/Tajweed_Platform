@@ -16,7 +16,7 @@ class BookingSchedule
     {
         return Lesson::query()->withActiveCurriculum()->where('status','approved')->where('is_active',true)
             ->whereIn('duration_minutes',[30,45,60])->whereHas('teacher',fn ($q) => $q
-                ->where('role','teacher')->where('status','active')->whereRelation('teacherProfile','approval_status','approved'));
+                ->adults()->where('role','teacher')->where('status','active')->whereRelation('teacherProfile','approval_status','approved'));
     }
 
     public function lockOffering(int $id, int $teacherId): Lesson
@@ -24,7 +24,7 @@ class BookingSchedule
         $lesson = Lesson::where('teacher_id',$teacherId)->lockForUpdate()->findOrFail($id);
         $curriculum = $lesson->curriculumLesson()->lockForUpdate()->first();
         $topic = $curriculum?->topic()->lockForUpdate()->first();
-        $teacher = User::query()->lockForUpdate()->findOrFail($teacherId);
+        $teacher = User::adults()->lockForUpdate()->findOrFail($teacherId);
         $profile = $teacher->teacherProfile()->lockForUpdate()->first();
         abort_unless($curriculum?->is_active && $topic?->is_active && $topic->id === $lesson->topic_id
             && $teacher->role === 'teacher' && $teacher->status === 'active' && $profile?->approval_status === 'approved'

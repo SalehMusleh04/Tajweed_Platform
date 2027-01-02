@@ -70,6 +70,39 @@
 }
 
 @layer components {
+    .animated-underline {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        padding-block-end: .45rem;
+        text-decoration: none;
+    }
+
+    .animated-underline::after {
+        position: absolute;
+        inset-inline: .1em;
+        inset-block-end: .35rem;
+        block-size: 1px;
+        background: currentColor;
+        content: '';
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 220ms ease;
+    }
+
+    .animated-underline:hover::after,
+    .animated-underline:focus-visible::after {
+        transform: scaleX(1);
+    }
+
+    [dir="rtl"] .animated-underline::after {
+        transform-origin: right center;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .animated-underline::after { transition: none; }
+    }
+
     .primary-action {
         display: inline-flex;
         min-block-size: 2.75rem;
@@ -165,4 +198,8 @@
         animation-duration: .01ms !important;
         animation-iteration-count: 1 !important;
     }
+}
+@keyframes assistant-pop {
+    from { opacity: 0; transform: translateY(0.5rem) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
 }

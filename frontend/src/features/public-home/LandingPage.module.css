@@ -1,0 +1,482 @@
+.page { overflow: clip; }
+
+.hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--color-forest);
+    color: var(--color-surface);
+}
+
+.hero::before {
+    position: absolute;
+    z-index: 0;
+    inset: -18%;
+    background:
+        radial-gradient(ellipse at 25% 35%, rgb(223 206 174 / .16), transparent 42%),
+        radial-gradient(ellipse at 78% 68%, rgb(119 147 123 / .25), transparent 38%);
+    content: '';
+    pointer-events: none;
+}
+
+.heroPattern {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    opacity: .11;
+    background-image: linear-gradient(45deg, transparent 48%, var(--color-sand) 49%, transparent 50%),
+        linear-gradient(-45deg, transparent 48%, var(--color-sand) 49%, transparent 50%);
+    background-size: 4.5rem 4.5rem;
+    mask-image: linear-gradient(90deg, transparent, #000 60%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .hero::before { animation: hero-atmosphere 18s ease-in-out infinite alternate; }
+    .heroPattern { animation: hero-pattern-drift 32s ease-in-out infinite alternate; }
+}
+
+@keyframes hero-atmosphere {
+    from { transform: translate3d(-1.5%, .5%, 0) scale(1); }
+    to { transform: translate3d(1.5%, -.5%, 0) scale(1.035); }
+}
+
+@keyframes hero-pattern-drift {
+    from { transform: translate3d(-.5rem, -.35rem, 0); }
+    to { transform: translate3d(.5rem, .35rem, 0); }
+}
+
+.heroInner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, .92fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 5.5rem);
+    inline-size: min(calc(100% - 2 * clamp(1rem, 4vw, 3.25rem)), 80rem);
+    margin-inline: auto;
+    padding-block: clamp(2.5rem, 6vw, 5.5rem);
+}
+
+.heroCopy { display: grid; justify-items: start; gap: 1.25rem; min-inline-size: 0; }
+.heroEyebrow, .heroNote { display: inline-flex; align-items: center; gap: .55rem; margin: 0; font-weight: 700; }
+.heroEyebrow {
+    padding: .45rem .75rem;
+    border: 1px solid rgb(255 255 255 / .28);
+    border-radius: 999px;
+    color: var(--color-ivory);
+    font-size: .9rem;
+}
+.heroCopy h1 {
+    max-inline-size: 14ch;
+    margin: 0;
+    color: var(--color-surface);
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1.13;
+    text-wrap: balance;
+}
+.heroText {
+    max-inline-size: 37rem;
+    margin: 0;
+    color: rgb(255 255 255 / .88);
+    font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+    line-height: 1.8;
+}
+.heroActions, .finalActions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.heroPrimary, .heroSecondary, .finalPrimary, .finalSecondary {
+    display: inline-flex;
+    min-block-size: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    padding: .7rem 1.1rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    font-weight: 800;
+    text-align: center;
+    transition: background-color 180ms, color 180ms, border-color 180ms, transform 180ms;
+}
+.heroPrimary, .finalPrimary { background: var(--color-surface); color: var(--color-forest); }
+.heroPrimary:hover, .finalPrimary:hover { background: var(--color-ivory); color: var(--color-forest); transform: translateY(-2px); }
+.heroSecondary, .finalSecondary { border-color: rgb(255 255 255 / .65); color: var(--color-surface); }
+.heroSecondary:hover, .finalSecondary:hover { border-color: var(--color-surface); background: rgb(255 255 255 / .1); color: var(--color-surface); }
+.heroNote { color: var(--color-ivory); font-size: .9rem; }
+.heroVisual {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-inline-size: 0;
+    aspect-ratio: 1.06 / 1;
+    margin: 0;
+    border: 1px solid rgb(255 255 255 / .3);
+    border-radius: clamp(1rem, 2vw, 1.65rem);
+    background: var(--color-soft-surface);
+    box-shadow: 0 1.5rem 3.5rem rgb(0 0 0 / .17);
+}
+.heroVisual::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 52%, rgb(23 47 36 / .7));
+    content: '';
+}
+.heroVisual img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: center 61%; }
+.heroVisual figcaption {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 1rem;
+    inset-block-end: 1rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    color: var(--color-surface);
+    font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .heroCopy > *, .heroVisual {
+        animation: landing-enter 520ms cubic-bezier(.2, .7, .2, 1) both;
+    }
+    .heroCopy > :nth-child(2) { animation-delay: 60ms; }
+    .heroCopy > :nth-child(3) { animation-delay: 110ms; }
+    .heroCopy > :nth-child(4) { animation-delay: 160ms; }
+    .heroVisual { animation-delay: 120ms; }
+    .benefitCard, .programCard, .planCard, .stepCard {
+        transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+    .benefitCard:hover, .programCard:hover, .planCard:hover, .stepCard:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 1rem 2rem rgb(36 77 59 / .1);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+        .sectionHeading, .benefitCard, .programCard, .planCard, .stepCard, .missionInner, .finalCtaInner {
+            animation: landing-reveal linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 24%;
+        }
+    }
+}
+
+@keyframes landing-enter {
+    from { transform: translateY(12px); }
+    to { transform: translateY(0); }
+}
+
+@keyframes landing-reveal {
+    from { translate: 0 1rem; }
+    to { translate: 0 0; }
+}
+
+.section {
+    inline-size: min(calc(100% - 2 * clamp(1rem, 4vw, 3.25rem)), 80rem);
+    margin-inline: auto;
+    padding-block: clamp(3.5rem, 7vw, 6rem);
+}
+.sectionHeading { display: grid; justify-items: center; gap: .7rem; max-inline-size: 47rem; margin: 0 auto 2.5rem; text-align: center; }
+.kicker, .sectionHeading .kicker, .missionKicker {
+    margin: 0;
+    color: var(--color-soft-green);
+    font-size: .9rem;
+    font-weight: 800;
+    letter-spacing: .025em;
+}
+.sectionHeading h2, .mission h2, .finalCta h2 {
+    margin: 0;
+    color: var(--color-forest);
+    font-size: clamp(1.85rem, 3.2vw, 2.8rem);
+    font-weight: 800;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+.sectionHeading > p:last-child { max-inline-size: 42rem; margin: 0; color: var(--color-muted); line-height: 1.75; }
+
+.benefitLayout { display: grid; grid-template-columns: minmax(14rem, .78fr) minmax(0, 1.5fr); align-items: start; gap: 1rem; }
+.benefitNote {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 1rem;
+    min-block-size: 100%;
+    padding: clamp(1.4rem, 3vw, 2.2rem);
+    border-radius: var(--radius-card);
+    background: var(--color-soft-surface);
+}
+.largeIcon, .cardIcon, .programIcon { display: grid; place-items: center; color: var(--color-forest); }
+.largeIcon { inline-size: 4rem; block-size: 4rem; border-radius: 1.25rem; background: var(--color-surface); }
+.benefitNote h3, .benefitCard h3, .programCard h3, .stepCard h3 { margin: 0; color: var(--color-heading); font-size: 1.15rem; font-weight: 800; }
+.benefitNote > p, .benefitCard p, .programCard > p, .stepCard > p { margin: 0; color: var(--color-muted); line-height: 1.7; }
+.benefitNote > a, .textLink {
+    position: relative;
+    display: inline-flex;
+    min-block-size: 2.75rem;
+    align-items: center;
+    margin-block-start: auto;
+    color: var(--color-forest);
+    font-weight: 800;
+    text-decoration: none;
+}
+.benefitNote > a::after, .textLink::after {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: .3rem;
+    block-size: 1px;
+    background: currentColor;
+    content: '';
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 220ms ease;
+}
+.benefitNote > a:hover::after, .benefitNote > a:focus-visible::after,
+.textLink:hover::after, .textLink:focus-visible::after { transform: scaleX(1); }
+.benefitNote > a:focus-visible, .textLink:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.benefitNote > a::after, .textLink::after { inset-block-end: .35rem; }
+.benefitNote > a, .textLink { padding-block-end: .45rem; }
+[dir="rtl"] .benefitNote > a::after, [dir="rtl"] .textLink::after { transform-origin: right center; }
+.benefitGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
+.opportunitySection { background: var(--color-soft-surface); }
+.opportunitySection .section { padding-block: clamp(3.5rem, 6vw, 5.25rem); }
+.opportunityGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 1rem; }
+.opportunityCard {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: .8rem;
+    min-inline-size: 0;
+    padding: clamp(1.2rem, 2.2vw, 1.75rem);
+    border: 1px solid rgb(36 77 59 / .1);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+}
+.opportunityIcon { display: grid; inline-size: 3rem; block-size: 3rem; place-items: center; border-radius: 1rem; background: var(--color-soft-surface); color: var(--color-forest); }
+.opportunityCard h3 { margin: 0; color: var(--color-heading); font-size: 1.2rem; font-weight: 800; }
+.opportunityCard p { margin: 0; color: var(--color-muted); line-height: 1.7; }
+.opportunityCard .textLink { margin-block-start: auto; }
+
+.benefitCard, .programCard, .planCard, .stepCard {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: .8rem;
+    min-inline-size: 0;
+    padding: clamp(1.15rem, 2.1vw, 1.65rem);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: 0 3px 14px rgb(36 77 59 / .045);
+}
+.cardIcon { inline-size: 2.75rem; block-size: 2.75rem; border-radius: .9rem; background: var(--color-soft-surface); }
+
+.programSection, .stepsSection { background: var(--color-soft-surface); }
+.programSection .section, .stepsSection .section { padding-block: clamp(3.5rem, 6vw, 5.25rem); }
+.programGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 1rem; }
+.programCard { padding: 1.5rem; }
+.programIcon { inline-size: 3rem; block-size: 3rem; border-radius: 1rem; background: var(--color-soft-surface); }
+.programStats { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .9rem; }
+.outcomes { display: grid; gap: .45rem; width: 100%; margin: 0; padding: .8rem 0 0; border-top: 1px solid var(--color-line); list-style: none; }
+.outcomes li { display: flex; align-items: start; gap: .45rem; color: var(--color-muted); font-size: .9rem; line-height: 1.5; }
+.outcomes svg { flex: none; margin-block-start: .15rem; color: var(--color-soft-green); }
+.programCard .textLink { margin-block-start: .2rem; }
+
+.featuredTeachersSection { background: var(--color-ivory); }
+.featuredTeachersSection .section { padding-block: clamp(3.5rem, 6vw, 5.25rem); }
+.featuredTeacherGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 1rem; }
+.featuredTeacherCard {
+    display: grid;
+    align-content: start;
+    gap: 1.1rem;
+    min-inline-size: 0;
+    padding: clamp(1.2rem, 2.2vw, 1.65rem);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: 0 3px 14px rgb(36 77 59 / .045);
+}
+.teacherIdentity { display: flex; min-inline-size: 0; align-items: center; gap: .85rem; }
+.teacherIdentity img, .teacherAvatarFallback { display: grid; inline-size: 4.5rem; block-size: 4.5rem; flex: none; place-items: center; border-radius: 1rem; background: var(--color-soft-surface); color: var(--color-forest); object-fit: cover; }
+.teacherNameBlock { display: grid; min-inline-size: 0; gap: .25rem; }
+.teacherNameBlock h3 { overflow-wrap: anywhere; margin: 0; color: var(--color-heading); font-size: 1.15rem; font-weight: 800; }
+.teacherNameBlock p { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin: 0; color: var(--color-muted); font-size: .85rem; }
+.teacherNameBlock p svg { color: var(--color-forest); }
+.teacherMeta { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding-block-start: .8rem; border-block-start: 1px solid var(--color-line); color: var(--color-muted); font-size: .9rem; }
+.teacherAction, .teacherBrowseLink, .faqAllLink {
+    display: inline-flex;
+    min-block-size: 2.9rem;
+    align-items: center;
+    justify-content: center;
+    padding: .6rem .9rem;
+    border: 1px solid var(--color-forest);
+    border-radius: var(--radius-control);
+    color: var(--color-forest);
+    font-weight: 800;
+    text-align: center;
+}
+.teacherAction { margin-block-start: auto; background: var(--color-forest); color: var(--color-surface); }
+.teacherAction:hover { background: var(--color-forest-hover); color: var(--color-surface); }
+.teacherBrowseLink { display: flex; inline-size: fit-content; margin: 1.25rem auto 0; }
+.teacherSkeletons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.teacherSkeleton { min-block-size: 13rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-soft-surface); }
+.teacherLoadError { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .8rem; color: var(--color-muted); }
+
+.planGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 1rem; }
+.planCard { gap: 1rem; padding: clamp(1.2rem, 2.2vw, 1.75rem); }
+.planTop { display: grid; gap: .3rem; }
+.planTop h3 { margin: 0; color: var(--color-forest); font-size: 1.2rem; font-weight: 800; }
+.planDuration { margin: 0; color: var(--color-muted); }
+.planPrice { margin: 0; color: var(--color-heading); font-size: clamp(1.65rem, 2.5vw, 2.1rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+.planCredits { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--color-forest); font-weight: 800; }
+.planDescription, .expiration { margin: 0; color: var(--color-muted); line-height: 1.65; }
+.expiration { padding-block-start: .8rem; border-top: 1px solid var(--color-line); font-size: .9rem; }
+.planAction {
+    display: flex;
+    min-block-size: 3rem;
+    align-items: center;
+    justify-content: center;
+    margin-block-start: auto;
+    padding: .6rem .9rem;
+    border-radius: var(--radius-control);
+    background: var(--color-forest);
+    color: var(--color-surface);
+    font-weight: 800;
+    text-align: center;
+}
+.planAction:hover { background: var(--color-forest-hover); color: var(--color-surface); }
+.planFootnote { margin: 1.25rem 0 0; color: var(--color-muted); font-size: .9rem; text-align: center; }
+
+.mission { background: var(--color-forest); color: var(--color-surface); }
+.missionInner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2rem;
+    inline-size: min(calc(100% - 2 * clamp(1rem, 4vw, 3.25rem)), 72rem);
+    margin-inline: auto;
+    padding-block: clamp(3.5rem, 7vw, 5.5rem);
+}
+.missionKicker { color: var(--color-sand); }
+.mission h2 { max-inline-size: 18ch; margin-block: .65rem; color: var(--color-surface); }
+.missionInner > div:first-child > p:not(.missionKicker) { max-inline-size: 43rem; margin: 0; color: rgb(255 255 255 / .84); line-height: 1.8; }
+.missionAction {
+    display: inline-flex;
+    min-block-size: 3rem;
+    align-items: center;
+    margin-block-start: 1.25rem;
+    padding: .65rem 1rem;
+    border: 1px solid rgb(255 255 255 / .6);
+    border-radius: var(--radius-control);
+    color: var(--color-surface);
+    font-weight: 800;
+}
+.missionAction:hover { background: rgb(255 255 255 / .1); color: var(--color-surface); }
+.missionMark { display: grid; inline-size: clamp(7rem, 15vw, 11rem); aspect-ratio: 1; place-items: center; border: 1px solid rgb(255 255 255 / .25); border-radius: 50%; color: var(--color-sand); }
+
+.stepsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.stepCard { position: relative; min-block-size: 14rem; background: var(--color-surface); }
+.stepNumber { position: absolute; inset-block-start: .9rem; inset-inline-end: .9rem; color: var(--color-muted); font-size: .85rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stepCard .textLink { margin-block-start: auto; }
+
+.assistantSection { background: var(--color-forest); color: var(--color-surface); }
+.assistantInner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.25rem;
+    inline-size: min(calc(100% - 2 * clamp(1rem, 4vw, 3.25rem)), 74rem);
+    margin-inline: auto;
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+}
+.assistantMark { display: grid; inline-size: 3.5rem; block-size: 3.5rem; place-items: center; border: 1px solid rgb(255 255 255 / .25); border-radius: 1rem; color: var(--color-sand); }
+.assistantInner h2 { margin: .3rem 0; color: var(--color-surface); font-size: clamp(1.4rem, 2.8vw, 2rem); font-weight: 800; }
+.assistantInner > div > p:last-child { max-inline-size: 44rem; margin: 0; color: rgb(255 255 255 / .84); line-height: 1.7; }
+.assistantAction { display: inline-flex; min-block-size: 3rem; align-items: center; justify-content: center; padding: .6rem 1rem; border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-forest); font-weight: 800; text-align: center; }
+.assistantAction:hover { background: var(--color-ivory); color: var(--color-forest); }
+
+.faqSection { background: var(--color-soft-surface); }
+.faqSection .section { padding-block: clamp(3.5rem, 6vw, 5.25rem); }
+.faqList { display: grid; max-inline-size: 58rem; gap: .65rem; margin-inline: auto; }
+.faqItem { overflow: clip; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-surface); }
+.faqItem summary { display: flex; min-block-size: 3.7rem; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; color: var(--color-heading); font-weight: 800; cursor: pointer; list-style: none; }
+.faqItem summary::-webkit-details-marker { display: none; }
+.faqItem summary svg { flex: none; color: var(--color-forest); transition: transform 180ms ease; }
+.faqItem[open] summary svg { transform: rotate(180deg); }
+.faqAnswer { padding: 0 1rem 1rem; color: var(--color-muted); line-height: 1.75; }
+.faqAnswer p { margin: 0; }
+.faqAnswer .textLink { margin-block-start: .4rem; }
+.faqAllLink { display: flex; inline-size: fit-content; margin: 1.1rem auto 0; }
+
+.finalCta { padding: clamp(1rem, 4vw, 3rem); }
+.finalCtaInner {
+    display: flex;
+    inline-size: min(100%, 74rem);
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-inline: auto;
+    padding: clamp(1.5rem, 4vw, 3.25rem);
+    border: 1px solid var(--color-line);
+    border-radius: calc(var(--radius-card) + .5rem);
+    background: var(--color-surface);
+    box-shadow: 0 12px 34px rgb(36 77 59 / .07);
+}
+.finalCta h2 { max-inline-size: 19ch; margin-block: .5rem; }
+.finalCtaInner > div:first-child > p:last-child { max-inline-size: 40rem; margin: 0; color: var(--color-muted); line-height: 1.7; }
+.finalActions { flex: none; }
+.backToTop { display: inline-flex; min-block-size: 2.75rem; align-items: center; justify-content: center; gap: .4rem; inline-size: fit-content; margin: 1rem auto 0; color: var(--color-forest); font-weight: 800; }
+.finalPrimary { background: var(--color-forest); color: var(--color-surface); }
+.finalPrimary:hover { background: var(--color-forest-hover); color: var(--color-surface); }
+.finalSecondary { border-color: var(--color-forest); color: var(--color-forest); }
+.finalSecondary:hover { background: var(--color-soft-surface); color: var(--color-forest); }
+
+.loading { margin: 0; color: var(--color-muted); text-align: center; }
+.loadError { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; color: var(--color-danger); }
+.loadError p { margin: 0; }
+.loadError button { min-block-size: 2.75rem; padding-inline: .65rem; color: var(--color-forest); font-weight: 800; text-decoration: underline; text-underline-offset: .2em; }
+
+@media (max-width: 64rem) {
+    .heroInner { grid-template-columns: minmax(0, 1fr) minmax(16rem, .82fr); gap: 2rem; }
+    .stepsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .opportunityGrid, .featuredTeacherGrid, .teacherSkeletons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .finalCtaInner { align-items: start; flex-direction: column; }
+    .assistantInner { grid-template-columns: auto minmax(0, 1fr); }
+    .assistantAction { grid-column: 2; justify-self: start; }
+}
+
+@media (max-width: 46rem) {
+    .heroInner { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; padding-block: 2rem 2.5rem; }
+    .heroCopy { gap: 1rem; }
+    .heroCopy h1 { font-size: clamp(2.25rem, 10vw, 3.25rem); }
+    .heroText { font-size: 1rem; }
+    .heroVisual { inline-size: 100%; aspect-ratio: 1.2 / 1; }
+    .heroActions { inline-size: 100%; }
+    .heroPrimary, .heroSecondary { flex: 1 1 10rem; }
+    .section { padding-block: 3.25rem; }
+    .sectionHeading { margin-block-end: 1.65rem; }
+    .benefitLayout { grid-template-columns: minmax(0, 1fr); }
+    .benefitNote { min-block-size: auto; }
+    .benefitGrid, .programGrid, .planGrid { grid-template-columns: minmax(0, 1fr); }
+    .opportunityGrid, .featuredTeacherGrid, .teacherSkeletons { grid-template-columns: minmax(0, 1fr); }
+    .programSection .section, .stepsSection .section { padding-block: 3.25rem; }
+    .programCard, .planCard, .benefitCard, .stepCard { padding: 1.2rem; }
+    .missionInner { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; padding-block: 3rem; }
+    .missionMark { inline-size: 5.5rem; }
+    .stepsGrid { grid-template-columns: minmax(0, 1fr); }
+    .stepCard { min-block-size: auto; }
+    .finalCta { padding: 1rem; }
+    .finalCtaInner { gap: 1.25rem; padding: 1.25rem; }
+    .finalActions { inline-size: 100%; }
+    .finalPrimary, .finalSecondary { flex: 1 1 10rem; }
+    .assistantInner { grid-template-columns: auto minmax(0, 1fr); gap: .9rem; }
+    .assistantInner > div { grid-column: 2; }
+    .assistantAction { grid-column: 1 / -1; justify-self: stretch; }
+    .faqItem summary { min-block-size: 3.25rem; padding-inline: .8rem; }
+    .backToTop { margin-block-start: .75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .heroPrimary, .heroSecondary, .finalPrimary, .finalSecondary,
+    .benefitNote > a::after, .textLink::after { transition: none; }
+    .heroPrimary:hover, .finalPrimary:hover { transform: none; }
+    .benefitCard, .programCard, .planCard, .stepCard { transition: none; }
+    .hero::before, .heroPattern { animation: none; }
+}

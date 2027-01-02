@@ -32,7 +32,7 @@ class SendWorkflowReminders extends Command
                 function (Subscription $subscription) use ($notifications): void {
                     $owner = $subscription->owner;
                     $recipients = $subscription->payments()->where('status','succeeded')->pluck('payer_id')->all();
-                    if ($owner && !$owner->isManagedChild() && !$owner->isMinorStudent()) $recipients[] = $owner->id;
+                    if ($owner && $owner->isIndependentStudent()) $recipients[] = $owner->id;
                     $notifications->send($recipients, 'subscription.expiring',
                         'اشتراكك يوشك على الانتهاء', 'ينتهي اشتراكك خلال ثلاثة أيام أو أقل.',
                         'subscription', $subscription->id, $subscription->expires_at->toISOString());

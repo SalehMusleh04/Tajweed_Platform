@@ -12,11 +12,31 @@ use Illuminate\Http\Request;
 
 class SubscriptionPurchaseController extends Controller
 {
+    public function cancel(Request $request, int $subscription, BookingAccess $access, \App\Services\FinancialWorkflowService $financial): JsonResponse
+    {
+        $student = $this->student($request, $access);
+        return $this->privateResponse(['data' => $financial->cancel(\App\Models\Subscription::findOrFail($subscription), $student)->only(['id', 'cancel_at', 'auto_renew'])]);
+    }
+
+    public function refundRequest(Request $request, int $payment, BookingAccess $access, \App\Services\FinancialWorkflowService $financial): JsonResponse
+    {
+        $student = $this->student($request, $access);
+        $record = \App\Models\Payment::where('id', $payment)->where('payer_id', $student)->firstOrFail();
+        abort_unless(app(\App\Services\PaymentService::class)->refundEligibility($record)['eligible'], 422);
+        $request->validate(['reason' => 'nullable|string|max:1000']);
+        return $this->privateResponse(['data' => $financial->refundRequest($record->id, $student, $request->reason)->only(['id', 'status', 'reference'])], 201);
+    }
     public function plans(): JsonResponse
     {
         return response()->json(['data' => SubscriptionPlan::availableForCheckout()
             ->orderBy('duration_months')->orderBy('price_jod')->orderBy('id')
-            ->get(['id', 'name', 'description', 'duration_months', 'credits', 'price_jod'])]);
+            ->get(['id', 'name', 'description', 'duration_months', 'credits', 'price_jod'])
+            ->map(fn ($plan) => $this->quotedPlan($plan))]);
+    }
+
+    private function quotedPlan(SubscriptionPlan $plan): array
+    {
+        return [...$plan->toArray(), 'checkout_amount' => Payment::usdPrice($plan->price_jod), 'checkout_currency' => 'USD'];
     }
 
     public function review(Request $request, int $plan, BookingAccess $access, StripeCheckout $stripe): JsonResponse
@@ -28,12 +48,14 @@ class SubscriptionPurchaseController extends Controller
                 ...$pending->plan->only(['id', 'name', 'description']),
                 'duration_months' => (int) $pending->checkout_months,
                 'credits' => $pending->checkout_credits,
-                'price_jod' => $pending->amount,
+                'price_jod' => $pending->amountInJod(),
+                'checkout_amount' => $pending->amount,
+                'checkout_currency' => $pending->currency,
             ]
             : SubscriptionPlan::availableForCheckout()
                 ->findOrFail($plan, ['id', 'name', 'description', 'duration_months', 'credits', 'price_jod']);
         return $this->privateResponse([
-            'plan' => $record,
+            'plan' => is_array($record) ? $record : $this->quotedPlan($record),
             'active_subscription' => $stripe->hasActiveSubscription($student),
             'pending_payment' => $pending?->only(['id', 'plan_id']),
         ]);
@@ -53,20 +75,25 @@ class SubscriptionPurchaseController extends Controller
             strtolower($data['request_id'])), 201);
     }
 
-    public function result(Request $request, int $payment, BookingAccess $access): JsonResponse
+    public function result(Request $request, int $payment, BookingAccess $access, StripeCheckout $stripe): JsonResponse
     {
         $student = $this->student($request, $access);
         $record = $this->payments($student)->with(['plan:id,name', 'subscription'])->findOrFail($payment);
+        $stripe->refreshPending($record);
+        $record->refresh()->load(['plan:id,name', 'subscription']);
         $subscription = $record->status === 'succeeded' && (int) $record->subscription?->owner_id === $student
             ? $record->subscription : null;
 
         return $this->privateResponse([
+            'reference' => (string) $record->id,
             'status' => $record->status,
             'plan_id' => $record->plan_id,
             'plan_name' => $record->plan->name,
             'amount' => $record->amount,
             'currency' => $record->currency,
             'duration_months' => (int) $record->checkout_months,
+            'credits_added' => $subscription ? $record->checkout_credits : null,
+            'total_balance' => $subscription && $subscription->isActive() ? $subscription->credits_available : null,
             'subscription' => $subscription ? [
                 ...$subscription->only(['status', 'expires_at', 'credits_total']),
                 'is_active' => $subscription->isActive(),

@@ -22,37 +22,31 @@ class PublicAccountController extends Controller
     {
         abort_unless($request->hasSession(), 419);
 
-        if ($request->input('role') === 'student') {
+        if (in_array($request->input('role'), ['student', 'teacher'], true)) {
+            $minimumAge = (int) config('account_eligibility.minimum_independent_age', 12);
+            $timezone = config('account_eligibility.timezone', 'Asia/Amman');
             $birth = $request->validate(['date_of_birth' => ['required', 'date_format:Y-m-d',
-                'before_or_equal:'.CarbonImmutable::today('Asia/Amman')->toDateString()]]);
-            if ($this->youngerThan($birth['date_of_birth'], 11)) {
+                'before_or_equal:'.CarbonImmutable::today($timezone)->toDateString()]]);
+            if ($this->youngerThan($birth['date_of_birth'], $minimumAge)) {
                 throw ValidationException::withMessages([
-                    'guardian_required' => 'الطالب بعمر 10 سنوات أو أقل يحتاج إلى حساب ينشئه ولي أمره.',
+                    'date_of_birth' => 'الحد الأدنى للتسجيل 12 سنة.',
                 ]);
             }
         }
 
-        $data = $this->validateAccount($request, ['role' => ['required', Rule::in(['student', 'teacher', 'parent'])]]);
-        $minimum = $data['role'] === 'parent' ? 24 : 11;
+        $data = $this->validateAccount($request, ['role' => ['required', Rule::in(['student', 'teacher'])]]);
+        $minimum = (int) config('account_eligibility.minimum_independent_age', 12);
         if ($this->youngerThan($data['date_of_birth'], $minimum)) {
             throw ValidationException::withMessages([
-                'date_of_birth' => $data['role'] === 'parent' ? 'الحد الأدنى لعمر ولي الأمر 24 سنة.'
-                    : 'إنشاء حساب شخصي متاح لمن تجاوز عمر 10 سنوات.',
+                'date_of_birth' => 'الحد الأدنى للتسجيل 12 سنة.',
             ]);
         }
 
         $user = $this->createUser($data, $data['role']);
         $locale = $request->input('locale') === 'ar' ? 'ar' : 'en';
-        DB::afterCommit(function () use ($user, $locale): void {
-            try {
-                if ($user->role === 'parent') $user->sendEmailVerificationNotification();
-                else $user->notify((new VerifyPublicEmail())->locale($locale));
-            } catch (Throwable) {
-                // The account can request another link after registration.
-            }
-        });
+        $verificationSent = $this->sendVerification($user, $locale);
 
-        return response()->json(['data' => $this->identity($user)], 201);
+        return response()->json(['data' => [...$this->identity($user), 'verification_sent' => $verificationSent]], 201);
     }
 
     public function login(LoginRequest $request): JsonResponse
@@ -69,7 +63,7 @@ class PublicAccountController extends Controller
         $guard = Auth::guard('web');
 
         $success = $guard->attemptWhen($credentials, function (User $user) use (&$denied): bool {
-            $denied = !$this->canSignIn($user);
+            $denied = $user->role === 'admin' || !$this->canSignIn($user);
             return !$denied;
         });
 
@@ -80,9 +74,7 @@ class PublicAccountController extends Controller
         }
 
         $request->session()->regenerate();
-        if (in_array($guard->user()->role, ['parent', 'student'], true)) {
-            $request->session()->put('password_hash_web', $guard->hashPasswordForCookie($guard->user()->getAuthPassword()));
-        }
+        $request->session()->put('password_hash_web', $guard->hashPasswordForCookie($guard->user()->getAuthPassword()));
 
         return response()->json(['data' => $this->identity($guard->user())]);
     }
@@ -94,7 +86,7 @@ class PublicAccountController extends Controller
 
         $data = $this->identity($user);
         $data['email_verified'] = $user->hasVerifiedEmail();
-        $data['can_book'] = $user->role === 'student' && $user->hasIndependentCredentials() && !$user->isMinorStudent();
+        $data['can_book'] = $user->isIndependentStudent();
         if ($user->role === 'student') $data['avatar_url'] = $user->studentAvatarUrl();
         if ($user->role === 'teacher') {
             $profile = $user->teacherProfile;
@@ -191,10 +183,6 @@ class PublicAccountController extends Controller
         $user->role = $role;
         $user->status = 'active';
 
-        if ($role === 'parent') {
-            $user->verification_status = 'not_submitted';
-        }
-
         try {
             $user->save();
         } catch (UniqueConstraintViolationException) {
@@ -206,13 +194,14 @@ class PublicAccountController extends Controller
 
     private function youngerThan(string $dateOfBirth, int $age): bool
     {
-        $birthday = CarbonImmutable::parse($dateOfBirth, 'Asia/Amman')->addYearsNoOverflow($age);
-        return $birthday->isAfter(CarbonImmutable::today('Asia/Amman'));
+        $timezone = config('account_eligibility.timezone', 'Asia/Amman');
+        $birthday = CarbonImmutable::parse($dateOfBirth, $timezone)->addYearsNoOverflow($age);
+        return $birthday->isAfter(CarbonImmutable::today($timezone));
     }
 
     private function canSignIn(User $user): bool
     {
-        if ($user->status !== 'active' || !in_array($user->role, ['student', 'teacher', 'parent', 'admin'], true)) {
+        if ($user->status !== 'active' || !in_array($user->role, ['student', 'teacher', 'admin'], true)) {
             return false;
         }
 
@@ -225,6 +214,24 @@ class PublicAccountController extends Controller
 
     private function identity(User $user): array
     {
-        return $user->only(['id', 'first_name', 'last_name', 'email', 'role', 'status', 'parent_id']);
+        return $user->only(['id', 'first_name', 'last_name', 'email', 'role', 'status']);
+    }
+
+    private function sendVerification(User $user, string $locale): bool
+    {
+        try {
+            $user->notify((new VerifyPublicEmail())->locale($locale));
+            $mailer = config('mail.default');
+            $deliveredByConfiguredMailer = app()->environment('testing') || !in_array($mailer, ['log', 'array'], true);
+            if (!$deliveredByConfiguredMailer) {
+                logger()->warning('Email verification is not being delivered because the configured mailer is non-delivery.', [
+                    'user_id' => $user->id, 'mailer' => $mailer,
+                ]);
+            }
+            return $deliveredByConfiguredMailer;
+        } catch (Throwable $error) {
+            report($error);
+            return false;
+        }
     }
 }

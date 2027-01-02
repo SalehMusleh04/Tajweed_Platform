@@ -71,7 +71,7 @@ class BookingController extends Controller
     public function meeting(Request $request, string $booking): JsonResponse
     {
         $record = $this->ownedBookings($request)->findOrFail($booking);
-        $fields = $request->validate(['meeting_url' => 'required|string|max:500|url:http,https']);
+        $fields = $request->validate(['meeting_url' => 'required|string|max:500|url:https']);
         return $this->detail($this->bookingService->updateMeetingUrl($record, $fields['meeting_url']));
     }
 

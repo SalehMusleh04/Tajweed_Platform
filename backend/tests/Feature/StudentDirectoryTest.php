@@ -17,34 +17,34 @@ class StudentDirectoryTest extends TestCase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
     }
 
-    public function test_admin_can_filter_students_by_guardian_and_status_with_global_counts(): void
+    public function test_admin_can_filter_students_by_name_and_status_with_global_counts(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
-        $parent = User::factory()->create(['role' => 'parent', 'first_name' => 'Omar', 'last_name' => 'Saleh']);
-        $child = User::factory()->create(['role' => 'student', 'status' => 'active', 'parent_id' => $parent->id]);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $matched = User::factory()->create(['role' => 'student', 'status' => 'active', 'first_name' => 'Omar', 'last_name' => 'Saleh']);
         $student = User::factory()->create(['role' => 'student', 'status' => 'suspended']);
 
         $this->getJson('/api/admin/students?per_page=10')->assertUnauthorized();
-        $this->actingAs($parent)->getJson('/api/admin/students?per_page=10')->assertForbidden();
-        $this->actingAs($admin)->getJson('/api/admin/students?per_page=1&has_parent=1&status=active&search=Omar%20Saleh')
+        $this->actingAs($teacher)->getJson('/api/admin/students?per_page=10')->assertForbidden();
+        $this->actingAs($admin)->getJson('/api/admin/students?per_page=1&status=active&search=Omar%20Saleh')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $child->id)
-            ->assertJsonPath('data.0.parent.id', $parent->id)
+            ->assertJsonPath('data.0.id', $matched->id)
+            ->assertJsonMissingPath('data.0.parent')
             ->assertJsonPath('pagination.total', 1)
             ->assertJsonPath('summary.total', 2)
             ->assertJsonPath('summary.active', 1)
             ->assertJsonPath('summary.suspended', 1)
-            ->assertJsonPath('summary.linked', 1);
+            ->assertJsonMissingPath('summary.linked');
 
-        $this->getJson('/api/admin/students?per_page=1&has_parent=0')
+        $this->getJson('/api/admin/students?per_page=1')
             ->assertOk()->assertJsonPath('data.0.id', $student->id);
         $this->getJson('/api/admin/students?per_page=1&page=2')
             ->assertOk()->assertJsonPath('pagination.current_page', 2)->assertJsonCount(1, 'data');
         $this->getJson('/api/admin/students')
             ->assertOk()->assertJsonCount(2, 'data')->assertJsonMissingPath('pagination');
 
-        $this->getJson("/api/admin/students/{$child->id}")
+        $this->getJson("/api/admin/students/{$matched->id}")
             ->assertOk()
             ->assertJsonPath('data.student_bookings_count', 0)
             ->assertJsonPath('data.subscriptions_count', 0)

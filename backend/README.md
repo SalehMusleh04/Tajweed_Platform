@@ -1,6 +1,6 @@
 # Tajweed Platform
 
-منصة لدروس التجويد الفردية. تتكون من Laravel 12 وMariaDB وواجهة React/Vite، وتستخدم جلسات Sanctum وملفات تعريف ارتباط مع CSRF. تُحفظ مواعيد الدروس في UTC وتُعرض بتوقيت عمّان. مسارات اللوحات هي `/admin` و`/teacher` و`/parent` و`/student` و`/child`.
+منصة لدروس التجويد الفردية. تتكون من Laravel 12 وMariaDB وواجهة React/Vite، وتستخدم جلسات Sanctum وملفات تعريف ارتباط مع CSRF. تُحفظ مواعيد الدروس في UTC وتُعرض بتوقيت عمّان. مسارات اللوحات هي `/admin` و`/teacher` و`/student`.
 
 ## التثبيت المحلي
 
@@ -21,21 +21,23 @@ php artisan migrate @arguments
 
 ## الحسابات والبيانات
 
-- الأدمن يراجع المعلّمين والأوصياء والمنهج والتقارير. صلاحية الاطلاع على بلاغات السلامة محصورة بالأدمن النشط المصرّح له عبر `SAFETY_SUPPORT_USER_IDS`.
+- الأدمن يراجع المعلّمين والمنهج وتقارير التعلّم.
 - الحساب المستقل يملك بيانات دخول. الطالب البالغ المؤهّل يحجز لنفسه ويكون الدافع والمستفيد في الاشتراك. الطالب المستقل القاصر يدخل الواجهة التعليمية.
-- لوليّ الأمر المعتمد حتى أربعة أطفال مُدارين. الطفل المُدار بلا بريد أو كلمة مرور، وتحدّد الجلسة على الخادم الطفل الفعلي. رمز وليّ الأمر مطلوب للخروج، وتُلغى صلاحية سياق الطفل عند تغيير الوصول.
 - تدل `subscriptions.owner_id` على المستفيد. تدل `payments.payer_id` على الدافع، و`checkout_child_id` هو معرّف المستفيد في بيانات Checkout سواء كان طفلًا أم بالغًا. يحدّد `bookings.student_id` الطالب و`booked_by_id` صاحب الحجز. العرض يتبع معلّمًا ودرسًا من المنهج. يرتبط التقرير والتقييم بالحجز.
-- في النموذج القديم كان لدى بعض الطلاب المرتبطين بيانات دخول، وامتلك أولياء الأمور اشتراكات يستخدمها أطفالهم. يحتفظ التطبيق بالملكية والسجل المالي القديم، ويشترط إثبات الإدارة الفعلية للوصول في النموذج الجديد.
+
+## إيقاف الوصول المفوّض
+
+احفظ نسخة احتياطية من قاعدة البيانات وتحقق منها قبل تنفيذ ترحيل `2026_12_16_120000_retire_delegated_access.php` وحده عبر `php artisan migrate --path=database/migrations/2026_12_16_120000_retire_delegated_access.php`. يتوقف الترحيل عند وجود مستندات قديمة أو طلبات انتقال معلّقة. يعطّل دخول الحسابات القديمة ويلغي جلساتها ورموزها ويحذف حقول التفويض. يحتفظ بمعرّفات الحسابات وملكية الحجوزات والاشتراكات والمدفوعات وسجلات التعلّم. تبقى الحسابات القديمة بلا بيانات دخول سجلات تاريخية، مع استمرار الوصول التعليمي للطلاب المؤهلين عبر حساباتهم الخاصة.
 
 ## البيانات التجريبية
 
-على قاعدة اختبار MariaDB معزولة باسم `tajweed_demo_test_<12 hex digits>`، استخدم `APP_ENV=testing` واضبط محليًا `DEMO_DATA_PASSWORD` و`DEMO_PARENT_PIN`. لا تحفظهما في Git. على قاعدة فارغة فقط، أنشئ أدمن اختبار عبر `AdminSeeder` بالقيم المحلية، ثم شغّل `SubscriptionPlanSeeder` و`CurriculumSeeder`. نفّذ صراحةً:
+على قاعدة اختبار MariaDB معزولة باسم `tajweed_demo_test_<12 hex digits>`، استخدم `APP_ENV=testing` واضبط محليًا `DEMO_DATA_PASSWORD`. لا تحفظها في Git. على قاعدة فارغة فقط، أنشئ أدمن اختبار عبر `AdminSeeder` بالقيم المحلية، ثم شغّل `SubscriptionPlanSeeder` و`CurriculumSeeder`. نفّذ صراحةً:
 
 ```powershell
 php artisan db:seed --class=DemoDataSeeder
 ```
 
-الحسابات التمثيلية هي `demo.parent.01@example.test` لولي أمر معتمد، و`demo.parent.10@example.test` لطلب قيد المراجعة، و`demo.teacher.01@example.test` لمعلّم معتمد، و`demo.student.31@example.test` لطالب بالغ، و`demo.student.71@example.test` لطالب مستقل قاصر. استخدم كلمة المرور المحلية المعيّنة. يدخل الطفل من قائمة أطفال ولي الأمر باستخدام الرمز المحلي للعودة. ملفات الهوية والمراسلات والدفعات غير التجريبية تمنع التحديث. `DEMO_DATA_PREVIOUS_PASSWORD` اختياري عند تدوير كلمة مرور مجموعة معروفة سابقًا.
+الحسابات التمثيلية تشمل المعلّم `demo.teacher.01@example.test` والطالب البالغ `demo.student.31@example.test` والطالب القاصر `demo.student.71@example.test`. استخدم كلمة المرور المحلية المعيّنة. `DEMO_DATA_PREVIOUS_PASSWORD` اختياري عند تدوير كلمة مرور مجموعة معروفة سابقًا.
 
 قبل أي تحديث لقاعدة التطوير، تثبّت من مصدر الصفوف ومن أن استبدالها مصرح به. خذ نسخة كاملة بـ `mysqldump --single-transaction`، واستعدها إلى قاعدة معزولة، وقارن بصمة تصدير النسختين وخط الأساس للأدمن والمنهج والخطط. سجّل الاختلافات قبل أي حذف. في تدقيق المرحلة السابعة ظهرت 3 عروض بأرقام 329 و330 و331 خارج دفعة التوليد المعروفة ولم يُطبّق الاستبدال على `tajweed_db`.
 
@@ -45,15 +47,12 @@ php artisan db:seed --class=DemoDataSeeder
 
 | الوظيفة | المسار |
 |---|---|
-| الهوية والجلسة | `GET /api/account/me` و`GET /api/account/family-mode` |
+| الهوية والجلسة | `GET /api/account/me` |
 | تغيير كلمة المرور وإلغاء الجلسات الأخرى | `PATCH /api/account/password` |
-| الأطفال واعتماد ولي الأمر | `/api/account/children` و`/api/account/parent-verification` |
-| رمز ولي الأمر وتبديل الوضع | `/api/account/family-mode/pin` و`/children/{child}` و`/exit` تحت بادئة وضع الأسرة |
 | ملخّص اللوحة والتقدّم | `GET /api/account/dashboard` و`GET /api/account/progress` |
-| الاشتراك والدفع والحجز والتقييم | `/api/account/students/{student}/subscriptions` و`/checkout` و`/bookings` و`/bookings/{booking}/review` |
+| الاشتراك والدفع والحجز والتقييم | `GET /api/student/subscriptions` و`POST /api/subscription-purchase/checkout` و`POST /api/booking/confirm` و`POST /api/student/bookings/{booking}/review` |
 | تأكيد Stripe الموقّع | `POST /api/stripe/checkout-webhook` |
-| الإشعارات | `/api/notifications`، ونسخة تعليمية مقيّدة تحت `/api/account/family-mode/notifications` |
-| البلاغات السرية | `POST /api/account/safety-reports`، والقراءة المخوّلة تحت `/api/admin/safety-reports` |
+| الإشعارات | `/api/notifications` |
 
 شغّل `php artisan test --do-not-cache-result` و`npm run lint` و`npm run build`. لاختبار التوليد شغّل `php artisan test --filter=DemoDataTest --do-not-cache-result` على قاعدة MariaDB معزولة وفارغة. طلبات Postman في `postman/collections`.
 

@@ -35,6 +35,7 @@ class AdminAuthController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->put('password_hash_web', Auth::guard('web')->hashPasswordForCookie($user->getAuthPassword()));
 
         return response()->json([
             'message' => 'Login successful',
@@ -74,7 +75,6 @@ class AdminAuthController extends Controller
         'email' => $user->email,
         'role' => $user->role,
         'profile_image' => $user->profile_image,
-        'can_review_safety_reports' => $user->canReviewSafetyReports(),
     ]);
     }
 }

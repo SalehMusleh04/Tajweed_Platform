@@ -15,8 +15,8 @@ const pages = {
         ['تجويد منصة تربط الطلاب بمعلّمي القرآن والتجويد في دروس فردية مباشرة عبر الإنترنت.',
             'Tajweed connects students with Quran and Tajweed teachers for live one-to-one online lessons.']],
     '/contact': [['تواصل معنا', 'Contact Us'],
-        ['ابدأ بمركز المساعدة أو استخدم مسار البلاغ المخصص إذا كانت المشكلة تتعلّق بدرس أو بالسلامة.',
-            'Start with the Help Center or use the dedicated reporting option for a lesson or safety concern.']],
+        ['ابدأ بمركز المساعدة للعثور على إجابة حول المنصة.',
+            'Start with the Help Center to find answers about the platform.']],
     '/help-center': [['مركز المساعدة', 'Help Center'],
         ['ابحث عن إجابة حول حسابك أو دروسك أو اشتراكك.',
             'Find answers about your account, lessons or subscription.']],
@@ -71,7 +71,7 @@ function Answer({ entry, open, compact = false }) {
         <div className="grid justify-items-start gap-1 pb-3">
             <p className={textStyle}>{answer[lang]}</p>
             {to && <Link to={to} aria-label={(lang ? 'Open related page for ' : 'عرض الصفحة المرتبطة بسؤال ') + question[lang]}
-                className={'inline-flex min-h-9 items-center rounded-sm text-sm font-bold underline underline-offset-4 ' + focusStyle}>
+                className={'inline-flex min-h-9 items-center rounded-sm text-sm font-bold animated-underline  ' + focusStyle}>
                 {lang ? 'Open related page' : 'عرض الصفحة المرتبطة'}</Link>}
         </div>
     </details>
@@ -141,7 +141,7 @@ function About() {
     </>
 }
 
-function Contact({ account }) {
+function Contact() {
     const lang = useCopy()
     return <>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -150,15 +150,6 @@ function Contact({ account }) {
                 <p className={textStyle}>{lang ? 'General contact channels are currently unavailable. Look up an answer in the Help Center.' :
                     'قنوات التواصل العام غير متاحة حاليًا. ابحث عن إجابة في مركز المساعدة.'}</p>
                 <Link to={helpPath} className={primary + ' mt-auto'}>{lang ? 'Help Center' : 'مركز المساعدة'}</Link>
-            </section>
-            <section className={panel + ' flex flex-col items-start gap-3'}>
-                <h2 className={headingStyle}>{lang ? 'Lesson and safety reports' : 'بلاغات الدروس والسلامة'}</h2>
-                <p className={textStyle}>{lang ? 'Use the reporting option in your student account for inappropriate conduct or a lesson or safety concern.' :
-                    'استخدم الإبلاغ من حساب الطالب عند حدوث تصرف غير مناسب أو مشكلة في درس أو بالسلامة.'}</p>
-                {account?.role === 'student' ? <Link className={button + ' mt-auto'} to="/student/support">
-                    {lang ? 'Open student reporting' : 'فتح الإبلاغ من حساب الطالب'}</Link>
-                    : <Link className={button + ' mt-auto'} to="/login" state={{ from: '/student/support' }}>
-                        {lang ? 'Sign in as a student to report' : 'سجّل دخولك كطالب للإبلاغ'}</Link>}
             </section>
         </div>
         <QuestionsPreview entries={[faq[3].articles[4], faq[7].articles[0]]} />
@@ -239,7 +230,7 @@ function Policy({ document }) {
         <nav aria-label={lang ? 'On this page' : 'محتويات الصفحة'} className={panel + ' grid gap-2 md:sticky md:top-24'}>
             <h2 className="font-extrabold">{lang ? 'On this page' : 'محتويات الصفحة'}</h2>
             <ul className="grid gap-1">
-                {sections.map(([id, heading]) => <li key={id}><Link className={'inline-flex min-h-8 items-center rounded-sm text-sm underline-offset-4 hover:underline ' + focusStyle}
+                {sections.map(([id, heading]) => <li key={id}><Link className={'inline-flex min-h-8 items-center rounded-sm text-sm  animated-underline ' + focusStyle}
                     to={'#' + id}>{heading[lang]}</Link></li>)}
             </ul>
         </nav>
@@ -280,7 +271,7 @@ export default function SupportingPages() {
             </header>
             {path === '/how-it-works' && <HowItWorks />}
             {path === '/about' && <About />}
-            {path === '/contact' && <Contact account={account} />}
+            {path === '/contact' && <Contact />}
             {path === helpPath && <KnowledgeBase directory />}
             {path === faqPath && <KnowledgeBase />}
             {path === '/terms' && <Policy document="terms" />}

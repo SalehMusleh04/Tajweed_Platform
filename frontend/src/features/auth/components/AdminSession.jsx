@@ -37,7 +37,7 @@ export default function AdminSession() {
 
     const status = invalid ?? session.error?.response?.status
     if (['logout', 401, 403, 419].includes(status)) {
-        return <Navigate to="/login" replace state={{
+        return <Navigate to="/admin/login" replace state={{
             from: status === 'logout' ? undefined : location.pathname + location.search,
             message: status === 403 ? 'هذا الحساب لا يملك صلاحية الإدارة.'
                 : invalid && status !== 'logout' ? 'انتهت الجلسة. يرجى تسجيل الدخول مجددًا.' : '',
@@ -48,7 +48,7 @@ export default function AdminSession() {
     if (session.error || !session.data?.id) {
         return <div role="alert" className="p-6">
             تعذّر التحقق من الجلسة.
-            <button type="button" onClick={session.refetch} className="ms-3 underline">إعادة المحاولة</button>
+            <button type="button" onClick={session.refetch} className="ms-3 animated-underline">إعادة المحاولة</button>
         </div>
     }
 

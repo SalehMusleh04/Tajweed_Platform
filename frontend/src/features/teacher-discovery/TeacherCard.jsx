@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CheckCircle2, Star, UserRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { useLocale } from '../../shared/i18n/locale'
+import ContactTeacher from '../messaging/ContactTeacher'
 
 export function TeacherAvatar({ teacher }) {
     const [failedUrl, setFailedUrl] = useState(null)
@@ -12,7 +13,7 @@ export function TeacherAvatar({ teacher }) {
         : <span className={frame}><UserRound size={30} aria-hidden="true" /></span>
 }
 
-export default function TeacherCard({ teacher }) {
+export default function TeacherCard({ teacher, canMessage = false }) {
     const { t, locale } = useLocale()
     const location = useLocation()
     const curriculum = new URLSearchParams(location.search).get('curriculum_lesson_id')
@@ -50,10 +51,10 @@ export default function TeacherCard({ teacher }) {
                 </p>
                 <p><bdi>{number.format(teacher.duration)}</bdi> {t('دقيقة')}</p>
             </div>
-            <Link className="inline-flex min-h-11 items-center justify-center rounded-control bg-forest px-4 py-2 text-center text-sm font-bold text-white hover:bg-sidebar-active"
+            <div className="flex flex-wrap gap-2"><ContactTeacher teacher={teacher} canMessage={canMessage} /><Link className="inline-flex min-h-11 items-center justify-center rounded-control bg-forest px-4 py-2 text-center text-sm font-bold text-white hover:bg-sidebar-active"
                 to={'/teachers/' + teacher.id + (curriculum ? '?' + new URLSearchParams({ curriculum_lesson_id: curriculum }) : '')}
                 state={{ from: location.pathname + location.search }}
-                aria-label={t('عرض الملف') + ' · ' + teacher.name}>{t('عرض الملف')}</Link>
+                aria-label={t('عرض الملف') + ' · ' + teacher.name}>{t('عرض الملف')}</Link></div>
         </div>
     </article>
 }

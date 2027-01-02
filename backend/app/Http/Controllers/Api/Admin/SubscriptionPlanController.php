@@ -43,7 +43,9 @@ class SubscriptionPlanController extends Controller
      */
     public function store(StoreSubscriptionPlanRequest $request)
     {
-        $plan = SubscriptionPlan::create($request->validated());
+        $attributes = $request->validated();
+        $attributes['name'] = SubscriptionPlan::canonicalNameForDuration((int) $attributes['duration_months']);
+        $plan = SubscriptionPlan::create($attributes);
 
         return response()->json([
             'message' => 'Subscription plan created successfully',
@@ -73,7 +75,18 @@ class SubscriptionPlanController extends Controller
     UpdateSubscriptionPlanRequest $request,
     SubscriptionPlan $plan
 ) {
-    $plan->update($request->validated());
+    $attributes = $request->validated();
+    $duration = (int) ($attributes['duration_months'] ?? $plan->duration_months);
+    if (($attributes['is_active'] ?? false) && ! in_array($duration, [1, 3, 6], true)) {
+        return response()->json([
+            'message' => 'The given data was invalid.',
+            'errors' => ['duration_months' => ['Only 1, 3, or 6 month plans are available.']],
+        ], 422);
+    }
+
+    $attributes['name'] = SubscriptionPlan::canonicalNameForDuration($duration) ?? $plan->name;
+
+    $plan->update($attributes);
 
     return response()->json([
         'message' => 'Subscription plan updated successfully',

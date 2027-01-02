@@ -32,8 +32,8 @@ class MyLearningTest extends TestCase
         $minor = $this->student(['date_of_birth' => now()->subYears(14)]);
         $this->subscription($minor);
         $this->actingAs($minor, 'web')->getJson(self::ROUTE)->assertOk()
-            ->assertJsonPath('data.trial_eligible', false)->assertJsonPath('data.can_book', false)
-            ->assertJsonPath('data.can_purchase', false)->assertJsonMissingPath('data.credits');
+            ->assertJsonPath('data.can_book', true)->assertJsonPath('data.can_purchase', true)
+            ->assertJsonPath('data.credits.status', 'active');
 
         $this->actingAs($this->student(['email_verified_at' => null]), 'web')->getJson(self::ROUTE)->assertOk()
             ->assertJsonPath('data.can_purchase', false)->assertJsonMissingPath('data.credits');

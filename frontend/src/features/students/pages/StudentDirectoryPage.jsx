@@ -12,7 +12,6 @@ import StudentDetails from '../components/StudentDetails'
 const metrics = [
     { key: 'total', label: 'إجمالي الطلاب', icon: Users },
     { key: 'active', label: 'حسابات نشطة', icon: CircleCheck, filters: { status: 'active' } },
-    { key: 'linked', label: 'مرتبطون بولي أمر', icon: UserRound, tone: 'pending', filters: { has_parent: '1' } },
     { key: 'suspended', label: 'حسابات موقوفة', icon: ShieldOff, tone: 'rejected', filters: { status: 'suspended' } },
 ]
 
@@ -34,11 +33,6 @@ function StudentRow({ student, onSelect }) {
             </td>
             <td data-label={t('حالة الحساب')}><span className={styles.accountStatus} data-status={student.status}>
                 {t(accountLabels[student.status] ?? 'غير متاحة')}</span></td>
-            <td data-label={t('نوع الحساب')}><span className={styles.badge} data-status={student.parent_id ? 'approved' : undefined}>
-                {t(student.parent_id ? 'مرتبط بولي أمر' : 'مستقل')}</span></td>
-            <td data-label={t('ولي الأمر')} className="wrap-anywhere">
-                {student.parent ? personName(student.parent, 'ولي الأمر') : '—'}
-            </td>
             <td data-label={t('تاريخ التسجيل')}>{formatDirectoryDate(student.created_at, locale)}</td>
             <td className={styles.actionCell}>
                 <button type="button" className={styles.rowAction} aria-label={`${t('فتح ملف')} ${name}`}
@@ -52,13 +46,11 @@ export default function StudentDirectoryPage() {
     const { t } = useLocale()
     const [params, setParams] = useSearchParams()
     const status = Object.hasOwn(accountLabels, params.get('status')) ? params.get('status') : ''
-    const linked = ['0', '1'].includes(params.get('has_parent')) ? params.get('has_parent') : ''
     const search = (params.get('search') ?? '').trim().slice(0, 255)
     const rawPage = Number(params.get('page'))
     const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1
     const query = new URLSearchParams({ page: String(page), per_page: '10' })
     if (status) query.set('status', status)
-    if (linked) query.set('has_parent', linked)
     if (search) query.set('search', search)
 
     const request = useRequest(getStudents, query.toString())
@@ -100,14 +92,14 @@ export default function StudentDirectoryPage() {
                 <div className={styles.headingIcon}><Users size={26} strokeWidth={1.7} aria-hidden="true" /></div>
                 <div>
                     <h1 className="text-3xl font-extrabold text-forest">{t('الطلاب')}</h1>
-                    <p className="mt-1 text-sm text-muted">{t('حسابات الطلاب وارتباطها بأولياء الأمور.')}</p>
+                    <p className="mt-1 text-sm text-muted">{t('حسابات الطلاب.')}</p>
                 </div>
             </header>
 
             <div className={styles.metrics} role="group" aria-label={t('تصفية الطلاب')}>
                 {metrics.map(({ key, label, icon: Icon, tone, filters = {} }) => (
                     <button key={key} type="button" className={styles.metric} data-tone={tone}
-                        aria-pressed={!search && status === (filters.status ?? '') && linked === (filters.has_parent ?? '')}
+                        aria-pressed={!search && status === (filters.status ?? '')}
                         onClick={() => changeFilters(filters, true)}>
                         <span className={styles.metricIcon}><Icon size={20} aria-hidden="true" /></span>
                         <span className="grid gap-1">
@@ -132,7 +124,7 @@ export default function StudentDirectoryPage() {
                     }}>
                         <div className={styles.search}>
                             <Search size={18} aria-hidden="true" />
-                            <input type="search" aria-label={t('البحث عن طالب أو ولي أمر')} placeholder={t('ابحث بالاسم أو البريد')}
+                            <input type="search" aria-label={t('البحث عن طالب')} placeholder={t('ابحث بالاسم أو البريد')}
                                 name="search" maxLength={255} defaultValue={search} />
                             <button type="submit" className={styles.secondary}>{t('بحث')}</button>
                         </div>
@@ -141,13 +133,7 @@ export default function StudentDirectoryPage() {
                             <option value="">{t('جميع حالات الحساب')}</option>
                             {Object.entries(accountLabels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
                         </select>
-                        <select aria-label={t('ارتباط ولي الأمر')} className={styles.select} value={linked}
-                            onChange={(event) => changeFilters({ has_parent: event.target.value })}>
-                            <option value="">{t('جميع أنواع الحساب')}</option>
-                            <option value="1">{t('مرتبط بولي أمر')}</option>
-                            <option value="0">{t('مستقل')}</option>
-                        </select>
-                        {(search || status || linked) && <button type="button" className={styles.clear}
+                        {(search || status) && <button type="button" className={styles.clear}
                             onClick={() => changeFilters({}, true)}>{t('مسح الفلاتر')}</button>}
                     </form>
                 </div>
@@ -155,18 +141,18 @@ export default function StudentDirectoryPage() {
                 {notice && <p role="status" className={styles.notice}><CircleCheck size={18} aria-hidden="true" />{notice}</p>}
                 {request.loading && <p role="status" className={styles.empty}>{t('جارٍ تحميل قائمة الطلاب…')}</p>}
                 {request.error && <p role="alert" className={styles.empty}>
-                    تعذّر تحميل القائمة. <button type="button" className="font-bold underline" onClick={request.refetch}>{t('إعادة المحاولة')}</button>
+                    تعذّر تحميل القائمة. <button type="button" className="font-bold animated-underline" onClick={request.refetch}>{t('إعادة المحاولة')}</button>
                 </p>}
                 {list?.data.length === 0 && <div className={styles.empty}>
                     <Users size={28} className="mx-auto mb-3 text-soft-green" aria-hidden="true" />
                     <p className="font-bold text-heading">{t('لا توجد نتائج مطابقة.')}</p>
-                    {(search || status || linked) && <p className="mt-1 text-sm">{t('غيّر البحث أو الفلاتر لعرض نتائج أخرى.')}</p>}
+                    {(search || status) && <p className="mt-1 text-sm">{t('غيّر البحث أو الفلاتر لعرض نتائج أخرى.')}</p>}
                 </div>}
                 {!!list?.data.length && (
                     <table className={styles.table}>
                         <thead><tr>
-                            <th scope="col">{t('الطالب')}</th><th scope="col">{t('حالة الحساب')}</th><th scope="col">{t('نوع الحساب')}</th>
-                            <th scope="col">{t('ولي الأمر')}</th><th scope="col">{t('تاريخ التسجيل')}</th><th scope="col">{t('الإجراء')}</th>
+                            <th scope="col">{t('الطالب')}</th><th scope="col">{t('حالة الحساب')}</th>
+                            <th scope="col">{t('تاريخ التسجيل')}</th><th scope="col">{t('الإجراء')}</th>
                         </tr></thead>
                         <tbody>{list.data.map((student) => <StudentRow key={student.id} student={student} onSelect={setSelected} />)}</tbody>
                     </table>

@@ -26,13 +26,6 @@ class DemoActivitySeeder
         $trialUsed = [];
         $appointments = [];
         $notices = [];
-        foreach ($accounts['parent'] as $parent) {
-            if ($parent['verification'] !== 'not_submitted') {
-                $notices[] = $this->notice($parent['verification'] === 'pending' ? $admin : $parent['id'],
-                    'parent.verification.'.$parent['verification'], 'تحديث اعتماد وليّ الأمر',
-                    'سجل تجريبي لحالة الاعتماد.', 'parent', $parent['id'], $now->subDays(5), false);
-            }
-        }
         foreach (array_slice($accounts['teacher'], 0, 16) as $index => $teacher) {
             $offerings = $this->offerings($teacher['id'], $index, $catalog, $now, $admin, $notices);
             $offDays = [5, $index % 2 ? 6 : 2];
@@ -147,14 +140,6 @@ class DemoActivitySeeder
         foreach (array_slice($accounts['teacher'], 16) as $offset => $teacher) {
             $this->offerings($teacher['id'], $offset + 16, $catalog, $now, $admin, $notices);
         }
-        foreach (array_slice($students, 0, 5) as $index => $student) {
-            DB::table('safety_reports')->insert([
-                'student_id' => $student['id'], 'booking_id' => null,
-                'category' => ['conduct', 'lesson', 'safety'][$index % 3],
-                'description' => '[DEMO] بلاغ خيالي لاختبار صندوق الدعم في بيئة التطوير.',
-                'created_at' => $now->subDays($index + 1)->utc(),
-            ]);
-        }
         DB::table('notifications')->insert([...$notices, ...$accountNotices]);
     }
 
@@ -204,7 +189,7 @@ class DemoActivitySeeder
             $main = $i < count($owners) - 4;
             $student = $owners[$i % count($owners)];
             $owner = $student['id'];
-            $payer = $student['managed'] ? $student['parent_id'] : $owner;
+            $payer = $owner;
             $status = $main ? 'active' : ($i % 2 ? 'expired' : 'cancelled');
             $plan = $main ? $long : $short;
             $starts = match ($status) {
@@ -233,7 +218,7 @@ class DemoActivitySeeder
         }
         foreach (range(0, 9) as $i) {
             $student = $owners[count($owners) - 4 + intdiv($i, 3)];
-            $payer = $student['managed'] ? $student['parent_id'] : $student['id'];
+            $payer = $student['id'];
             $status = ['pending', 'failed', 'cancelled'][$i % 3];
             $this->payment($payer, $student['id'], $short, null, 101 + $i, $status, $now->subDays($i + 1));
         }
@@ -257,7 +242,7 @@ class DemoActivitySeeder
         $practiceSlot = $slot === 7 ? 0 : $slot;
         for ($attempt = 0; $attempt < count($students); $attempt++) {
             $student = $students[($teacher * 11 + $practiceSlot * 7 + $attempt) % count($students)];
-            $payer = $student['managed'] ? $student['parent_id'] : $student['id'];
+            $payer = $student['id'];
             $account = $subscriptions[$student['id']] ?? null;
             if ($price > 0 && (!$account || $account['used'] + $account['reserved'] + $price > $account['limit'])) {
                 continue;

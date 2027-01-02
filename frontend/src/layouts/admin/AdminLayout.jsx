@@ -52,7 +52,6 @@ function AdminLayout({ sidebarProps, headerProps } = {}) {
 
                 <Sidebar
                     {...sidebarProps}
-                    canReviewSafetyReports={admin?.can_review_safety_reports}
                     collapsed={collapsed}
                     onLogout={handleLogout}
                 />
@@ -72,7 +71,6 @@ function AdminLayout({ sidebarProps, headerProps } = {}) {
 
                 <Sidebar
                     {...sidebarProps}
-                    canReviewSafetyReports={admin?.can_review_safety_reports}
                     onClose={closeMobileSidebar}
                     onNavigate={closeMobileSidebar}
                     onLogout={handleLogout}
